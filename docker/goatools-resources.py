@@ -17,9 +17,7 @@ import tempfile
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src")
                 if (Path(__file__).resolve().parents[1] / "src/resource_validation.py").is_file()
                 else "/opt/goatools/share")
-from resource_validation import SCHEMA, digest, recipe_check, valid_data, verify_member, verify_root
-
-CATALOG = Path("/opt/goatools/share/resource-catalog.json")
+from resource_validation import SCHEMA, catalog, digest, recipe_check, valid_data, verify_member, verify_root
 
 
 def ensure_dir(path, mode):
@@ -262,8 +260,6 @@ def _install(root, rec, archive_dir, force, allow_network, cache_fd, resource_ro
         for p in (blob, partial):
             if p.is_symlink() or (p.exists() and not p.is_file()):
                 raise ValueError("unsafe cache entry: " + str(p))
-        if force and partial.exists():
-            partial.unlink()
         if blob.exists() and not valid_data(blob, rec):
             if not force:
                 raise ValueError("corrupt download cache; use --force to discard only that cache")
@@ -275,6 +271,8 @@ def _install(root, rec, archive_dir, force, allow_network, cache_fd, resource_ro
                 partial.unlink()
             else:
                 raise ValueError("invalid completed partial; use --force for cache-only reset")
+        elif force and partial.exists():
+            partial.unlink()
         # Cache and stage share the root parent's filesystem. Reserve peak bytes + 64 MiB.
         need = rec["size"] + (0 if blob.exists() else rec["size"]) + 64 * 1024 * 1024
         if shutil.disk_usage(cache).free < need:
@@ -401,11 +399,11 @@ def main():
     if args.recipe:
         resources = [recipe_check(json.loads(args.recipe.read_text()))]
     else:
-        catalog = json.loads(CATALOG.read_text())
+        members = catalog()
         try:
-            resources = [recipe_check(catalog[x]) for x in dict.fromkeys(args.resource)]
+            resources = [recipe_check(members[x]) for x in dict.fromkeys(args.resource)]
         except KeyError as exc:
-            parser.error("unknown resource " + str(exc) + "; choices: " + ", ".join(catalog))
+            parser.error("unknown resource " + str(exc) + "; choices: " + ", ".join(members))
     plan = {"schema": SCHEMA, "resources": resources, "db_root": str(args.db_root),
             "space_policy": "per-member cache + stage + 64 MiB free on root parent filesystem",
             "network": ("none (--archive-dir)" if args.archive_dir else

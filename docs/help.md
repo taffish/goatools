@@ -1,4 +1,4 @@
-goatools 1.6.8-r1
+goatools 1.6.9-r1
 
 Purpose:
   Gene Ontology enrichment, GO slim mapping, ontology traversal and plotting.
@@ -12,8 +12,8 @@ Usage:
 
 Prepare resources (explicit setup; analysis can stay offline):
   Ontologies and annotations are not bundled. Select only the members needed.
-  Catalog IDs: go-2026-08-05-basic, go-2026-08-05-slim-generic,
-  go-2026-08-05-yeast-gaf. Other fixed snapshots: --recipe recipe.json (README).
+  Catalog IDs: go-2026-08-05-basic (OBO), go-2026-08-05-basic-json (OBO Graphs JSON),
+  go-2026-08-05-slim-generic and go-2026-08-05-yeast-gaf. Other snapshots: --recipe FILE.
   mkdir -p "$HOME/.local/share/taffish/databases"
   cd "$HOME/.local/share/taffish/databases"
   export TAFFISH_GOATOOLS_DB_AUTO_MOUNT=0
@@ -26,7 +26,7 @@ Prepare resources (explicit setup; analysis can stay offline):
   Downloads require --allow-network; --archive-dir DIR installs verified files offline.
   For GAF input, decompress the original archive into your writable project first:
   taf-goatools gzip -cd /go-resources/go-2026-08-05-yeast-gaf/YEAST-mod.gaf.gz > yeast.gaf
-  --force resets bad download caches only; it never replaces an installed member.
+  --force resets incomplete/bad cached downloads, never installed members.
   To repair an invalid installed member, prepare a new root and select it explicitly.
   After interruption, verify first; inspect changed paths, incomplete members or unknown staging before retrying.
 
@@ -59,10 +59,10 @@ Enrichment:
   Inputs: study.txt and population.txt contain one matching identifier per line;
   association.txt contains "identifier GO:0000001;GO:0000002" (id2gos).
   taf-goatools goatools find_enrichment study.txt population.txt association.txt --annofmt=id2gos --obo=/go-resources/go-2026-08-05-basic/go-basic.obo --outfile=goea.tsv
-  Choose .xlsx for spreadsheet output. GAF, GPAD 1.1/2.0 and gene2go are also supported.
+  For a prepared JSON DAG, use --obo=/go-resources/go-2026-08-05-basic-json/go-basic.json.
+  Use matching study/population/annotation IDs. Choose .xlsx for spreadsheet output.
   Add --algorithm=elim for topology-aware scoring; classic is the default.
   --method selects multiple-testing correction, not the scoring algorithm.
-  Consult upstream help before changing --alternative or elim correction settings.
 
 GO slim and graphics:
   taf-goatools goatools map_to_slim /go-resources/go-2026-08-05-basic/go-basic.obo /go-resources/go-2026-08-05-slim-generic/goslim_generic.obo --term=GO:0008135
@@ -81,8 +81,7 @@ Immediate notes:
 More help:
   taf-goatools goatools-resources --help
   taf-goatools goatools help plot_go_term
-  https://github.com/taffish/goatools
-  https://github.com/tanghaibao/goatools/tree/v1.6.8
+  https://github.com/tanghaibao/goatools/tree/v1.6.9
 
 Wrapper options:
   taf-goatools --help       Show this task help.

@@ -3,14 +3,14 @@
 FROM python:3.12-slim-bookworm@sha256:34386ef0cb081344d7ec1c103ba398e6e9f64e9ab3a1509accc92a4e24a07258 AS builder
 
 ARG TARGETARCH
-ARG GOATOOLS_VERSION=1.6.8
-ARG GOATOOLS_COMMIT=2711506289bd47d50feb07a11add729d9bc6e684
+ARG GOATOOLS_VERSION=1.6.9
+ARG GOATOOLS_COMMIT=73c07dce032ee313b68adf1113735ff27cc96aab
 # Official artifacts are hash-checked; a 404 is not permission to change a hash.
 # Recover identical verified bytes or review a successor and rerun the full suite.
-ARG GOATOOLS_WHEEL_URL=https://files.pythonhosted.org/packages/b1/9c/b720e15779b43661e8e486c19a8774d6750a68f99bd7662988c2f8810984/goatools-1.6.8-py3-none-any.whl
-ARG GOATOOLS_WHEEL_SHA256=80ecd102367b5381993edf4466ebcba715bb07472357bc1d8b21c7ca226b7605
-ARG GOATOOLS_SDIST_URL=https://files.pythonhosted.org/packages/12/67/6ee19dce701f009ef4c74c46965cfdf51871ef7a67a705e75c5b2001abfe/goatools-1.6.8.tar.gz
-ARG GOATOOLS_SDIST_SHA256=3a318a440ff973d93c94bb6f530a8f342ed07d76e54b579578f44d983fcd9e40
+ARG GOATOOLS_WHEEL_URL=https://files.pythonhosted.org/packages/d0/65/3f7a8aac7d40d2765227a06ece45e5bbf19170794a193832c1f8d70523f9/goatools-1.6.9-py3-none-any.whl
+ARG GOATOOLS_WHEEL_SHA256=a314447f6eecf0efbac2c90ccf78ff07daa106cac2966b630e9cbadd2dc12c13
+ARG GOATOOLS_SDIST_URL=https://files.pythonhosted.org/packages/85/f2/6a0da2d3d3008af925d400052d5b23c6486455dd1d24b187478d308b8ac6/goatools-1.6.9.tar.gz
+ARG GOATOOLS_SDIST_SHA256=8f1c3511cecef1bd53d401e0635e22a3f5c80e33102dbbfeb0346fd9dc10313a
 ARG PYSOLR_VERSION=3.11.0
 ARG PYSOLR_SDIST_URL=https://files.pythonhosted.org/packages/0d/2a/b6c793a17e173524ccc7a90cdd8ebb65264f6ebcdb1942eba2478ec3a85e/pysolr-3.11.0.tar.gz
 ARG PYSOLR_SDIST_SHA256=bbd0e7467835316880f994b55386c9bc3c146733c17d85a3fed317755976c40a
@@ -217,7 +217,7 @@ RUN set -eux; \
 
 FROM python:3.12-slim-bookworm@sha256:34386ef0cb081344d7ec1c103ba398e6e9f64e9ab3a1509accc92a4e24a07258 AS runtime
 
-ARG GOATOOLS_VERSION=1.6.8
+ARG GOATOOLS_VERSION=1.6.9
 ARG NETWORKX_VERSION=3.6.1
 ARG PYSOLR_VERSION=3.11.0
 ARG PYGRAPHVIZ_VERSION=2.0
@@ -265,11 +265,11 @@ RUN set -eux; \
 COPY --from=builder /opt/goatools /opt/goatools
 COPY docker/goatools-smoke.sh /opt/goatools/share/testdata/goatools-smoke.sh
 COPY docker/goatools-resources.py /usr/local/bin/goatools-resources
-COPY docker/resource-catalog.json /opt/goatools/share/resource-catalog.json
+COPY src/resource-catalog.json /opt/goatools/share/resource-catalog.json
 COPY docker/test-resources.py docker/test-resource-safety.py /opt/goatools/share/testdata/
 COPY docker/test-network-policy.py /opt/goatools/share/testdata/test-network-policy.py
 COPY docker/test-semantic.py /opt/goatools/share/testdata/test-semantic.py
-COPY docker/test-upstream.py docker/goatools-identity.py /opt/goatools/share/testdata/
+COPY docker/test-upstream.py docker/test-169.py docker/goatools-identity.py /opt/goatools/share/testdata/
 COPY src/resource_validation.py /opt/goatools/share/resource_validation.py
 # A separate startup hook guards resource I/O without rewriting upstream sources.
 COPY docker/taffish_goatools_policy.py docker/taffish_goatools_policy.pth /opt/goatools/venv/lib/python3.12/site-packages/
@@ -277,12 +277,14 @@ COPY docker/taffish_goatools_policy.py docker/taffish_goatools_policy.pth /opt/g
 FROM runtime AS final
 
 # Redeclare the build argument for builders that do not inherit stage ARG values.
-ARG GOATOOLS_VERSION=1.6.8
+ARG GOATOOLS_VERSION=1.6.9
 
 RUN set -eux; \
     chmod 0755 /opt/goatools/share/testdata/goatools-smoke.sh /usr/local/bin/goatools-resources; \
     dpkg-query -W -f='${binary:Package}\t${Version}\n' | sort \
       > /opt/goatools/share/provenance/debian-packages.tsv; \
+    chmod 0755 /opt/goatools/share/testdata /opt/goatools/share; \
+    chmod 0644 /opt/goatools/share/resource-catalog.json /opt/goatools/share/resource_validation.py /opt/goatools/share/testdata/*.py /opt/goatools/venv/lib/python3.12/site-packages/taffish_goatools_policy.py /opt/goatools/venv/lib/python3.12/site-packages/taffish_goatools_policy.pth; \
     python /opt/goatools/share/testdata/goatools-identity.py; \
     python -c 'import importlib.metadata as md; import networkx, pygraphviz, pysolr; assert md.version("networkx") == "3.6.1"; assert md.version("pygraphviz") == "2.0"; assert md.version("pysolr") == "3.11.0"'; \
     /opt/goatools/share/testdata/goatools-smoke.sh buildtime; \

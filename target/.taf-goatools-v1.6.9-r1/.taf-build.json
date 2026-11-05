@@ -1,0 +1,6 @@
+{
+  "artifact": "taf-goatools-v1.6.9-r1",
+  "schema": "taffish.build/v1",
+  "source_sha256": "37e7e64b14fcf14eeb3e5df935f176111f04aa24623dd88d40841dfcdd66ee21",
+  "wrapper_sha256": "c9c9046b186c4eafb457fe934f379bb5f4c1bcfc7d5632c80eb9f83bef02e9fd"
+}

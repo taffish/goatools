@@ -44,6 +44,12 @@ with tempfile.TemporaryDirectory(prefix="goatools-resource-test-") as td:
                size=len(data), license="CC0-1.0", attribution="TAFFISH synthetic fixture")
     recipe = base / "recipe.json"
     recipe.write_text(json.dumps(rec))
+    # A custom recipe may not impersonate a pinned ID, even if internally consistent.
+    forged = base / "shadow.json"
+    forged.write_text(json.dumps(dict(rec, id="go-2026-08-05-basic-json")))
+    assert "conflicts with the pinned catalog ID" in run("--recipe", forged, "--db-root",
+                                                        base / "forged", "--dry-run", ok=False)
+    assert not (base / "forged").exists()
     root = base / "shared"
     args = ["--recipe", recipe, "--db-root", root, "--archive-dir", source]
     plan = json.loads(run(*args, "--dry-run"))
@@ -59,6 +65,12 @@ with tempfile.TemporaryDirectory(prefix="goatools-resource-test-") as td:
     assert member.stat().st_mode & 0o777 == 0o755
     assert all(p.stat().st_mode & 0o777 == 0o644 for p in member.iterdir())
     assert "ALREADY_READY" in run(*args)
+    # A completed, verified partial remains useful even with --force and no network.
+    retry_root = base / "completed"; cache = base / ".completed.goatools-cache"
+    cache.mkdir(mode=0o700)
+    (cache / (rec["sha256"] + ".partial")).write_bytes(data)
+    assert "RESOURCE_READY " in run("--recipe", recipe, "--db-root", retry_root, "--force")
+    assert (retry_root / rec["id"] / rec["filename"]).read_bytes() == data
     assert "VERIFY_PASS" in run("--verify", "--db-root", root)
     # Selecting a ready member must not bypass validation of the whole shared root.
     sibling = root / "broken-sibling"

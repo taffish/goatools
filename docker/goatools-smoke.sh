@@ -114,8 +114,8 @@ import statsmodels
 import xlsxwriter
 from goatools.base import nopen
 
-assert goatools.__version__ == "1.6.8"
-assert md.version("goatools") == "1.6.8"
+assert goatools.__version__ == "1.6.9"
+assert md.version("goatools") == "1.6.9"
 assert md.version("networkx") == "3.6.1"
 assert md.version("pysolr") == "3.11.0"
 assert md.version("pygraphviz") == "2.0"
@@ -266,8 +266,11 @@ case "${mode}" in
     run_algorithms
     ;;
   buildtime)
-    run_identity
-    run_goea
+    # Keep native builds independent of console layout, plotting and numerical output.
+    # Full CLI, enrichment, graphics and correction checks run after the image builds.
+    command -v find_enrichment.py >/dev/null
+    command -v dot >/dev/null
+    python -c 'from goatools.obo_parser import GODag; from goatools.godag.obographs import OboGraphsReader'
     ;;
   all)
     run_identity

@@ -2,6 +2,7 @@
 """One offline resource identity contract for the host wrapper and installer."""
 import hashlib
 import json
+from functools import lru_cache
 from pathlib import Path
 import re
 import sys
@@ -10,6 +11,12 @@ from urllib.parse import urlsplit
 SCHEMA = "taffish.goatools.resource.v1"
 SAFE = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,150}\Z")
 RESERVED = {"FORMAT", "recipe.json", "RESOURCE_LICENSE.txt", "SHA256SUMS", "READY"}
+
+
+@lru_cache(maxsize=1)
+def catalog():
+    """The frozen wrapper and the image use the same official ID definitions."""
+    return json.loads(Path(__file__).with_name("resource-catalog.json").read_text(encoding="utf-8"))
 
 
 def digest(path):
@@ -37,6 +44,9 @@ def recipe_check(rec):
     u = urlsplit(rec["url"])
     if u.scheme != "https" or not u.netloc or u.username or u.password or u.fragment:
         raise ValueError("resource URL must be HTTPS without credentials/fragment")
+    official = catalog().get(rec["id"])
+    if official is not None and rec != official:
+        raise ValueError("recipe conflicts with the pinned catalog ID: " + rec["id"])
     return rec
 
 

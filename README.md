@@ -5,9 +5,9 @@
 Package identity:
 
 - name: `goatools`; command: `taf-goatools`; kind: `tool`
-- version: `1.6.8-r1`; TAFFISH packaging license: Apache-2.0
-- upstream: [GOATOOLS v1.6.8](https://github.com/tanghaibao/goatools/tree/v1.6.8)
-- upstream commit: `2711506289bd47d50feb07a11add729d9bc6e684`; upstream license: BSD-2-Clause
+- version: `1.6.9-r1`; TAFFISH packaging license: Apache-2.0
+- upstream: [GOATOOLS v1.6.9](https://github.com/tanghaibao/goatools/tree/v1.6.9)
+- upstream commit: `73c07dce032ee313b68adf1113735ff27cc96aab`; upstream license: BSD-2-Clause
 - native platforms: `linux/amd64`, `linux/arm64`
 
 ## What This App Packages
@@ -17,14 +17,14 @@ dispatcher and standalone commands, Graphviz, pydot, pygraphviz, NetworkX
 (for GML export), pysolr (for the advertised GOlr command), curl and gzip.
 The Python API and upstream `goatools.test_data` remain available.
 
-Version 1.6.8 adds GPAD 2.0 reading alongside 1.1, preserves the first annotation
-after a GPAD header, and fixes NCBI chromosome-column parsing and Python module
-section lookup. GPAD 2.0's multiple taxa are represented as a list and repeated
-properties as lists of values. Previously omitted first rows are now included,
-so GPAD-derived results can change. These are upstream fixes, not TAFFISH changes.
-The 1.6.7 MICA semantic-similarity correction and classic/elim GOEA remain available.
+Version 1.6.9 reads OBO Graphs JSON as well as OBO text. The upstream local
+Holm and Sidak corrections now handle ties and very small probabilities correctly;
+adjusted values may differ from earlier versions. Blank GO IDs are ignored but
+genuine unknown IDs are reported. Mismatched study/population/annotation IDs
+and misspelled GoSubDag/GOEnrichmentStudy options now fail explicitly.
+GPAD 1.1/2.0, classic/elim enrichment and semantic similarity remain available.
 No enrichment algorithm is patched by TAFFISH. The existing one-line
-1.6.5-origin patch passing `wrap_width` to pydot remains necessary in 1.6.8;
+1.6.5-origin patch passing `wrap_width` to pydot remains necessary in 1.6.9;
 its source, checksum and scope are retained under `/opt/goatools/share/patches`.
 
 ## Scope and Interfaces
@@ -41,18 +41,18 @@ linked projects were reviewed. GOATOOLS has no packaged GUI/service entry point.
 Graphviz is a headless renderer; notebooks are examples, and Cytoscape is a
 separate general-purpose downstream graph editor, not a GOATOOLS companion
 server. GML export is included; a Cytoscape desktop session is not bundled.
-No browser service, port or GUI lifecycle is implied by SVG output.
+The new upstream documentation site is external; neither it nor a notebook server is required for the packaged CLI or static plots.
 
 ## Installation
 
 After this candidate has been published and indexed:
 
 ```sh
-taf install goatools 1.6.8-r1
+taf install goatools 1.6.9-r1
 ```
 
 For local candidate testing, run `taf build` in this repository and use
-`target/taf-goatools-v1.6.8-r1` with the matching locally built image.
+`target/taf-goatools-v1.6.9-r1` with the matching locally built image.
 The validation status below is not a claim that the candidate is already published.
 
 ## Usage and Command Mode
@@ -91,6 +91,11 @@ taf-goatools goatools plot_go_term /go-resources/go-2026-08-05-basic/go-basic.ob
   --term=GO:0008135 --engine=pygraphviz --gml --output=lineage.svg
 ```
 
+Use `--obo=/go-resources/go-2026-08-05-basic-json/go-basic.json` with the
+separate fixed JSON member to read the same GO snapshot in OBO Graphs format.
+The original ontology, slim and annotation member IDs remain unchanged.
+Built-in IDs are reserved; use a new ID for a custom fixed recipe.
+
 An `.xlsx` output requests a workbook. Plotting also supports pydot.
 The resource helper preserves original downloaded bytes. GOATOOLS `GafReader`
 expects plain text, so decompress a GAF archive to a writable project directory
@@ -118,12 +123,14 @@ whole family by default. Built-in recipes are:
 | ID | Named file | Bytes |
 | --- | --- | ---: |
 | go-2026-08-05-basic | go-basic.obo | 32,227,785 |
+| go-2026-08-05-basic-json | go-basic.json | 71,156,277 |
 | go-2026-08-05-slim-generic | goslim_generic.obo | 125,864 |
 | go-2026-08-05-yeast-gaf | YEAST-mod.gaf.gz | 2,249,310 |
 
 These use the dated GO 2026-08-05 release, SHA256 and exact sizes. Ontology headers
 identify 2026-07-26, which is distinct from the distribution date and app version.
-Recipes reside in `docker/resource-catalog.json`. GO data are CC-BY-4.0, separate
+Recipes reside in `src/resource-catalog.json`; the same file is frozen into the
+wrapper and installed in the image. GO data are CC-BY-4.0, separate
 from the software license; preserve attribution and cite the selected release.
 See [GO terms and citation](https://geneontology.org/docs/go-citation-policy/).
 
@@ -265,10 +272,10 @@ guaranteed by a successful current build.
 The application venv removes generic dependency tests, venv pip/wheel, static
 archives and bytecode, but preserves runtime imports, upstream example data, licenses,
 source archives and inventories under `/opt/goatools/share`.
-Build-time checks are version/help/import/tiny enrichment only. Graphics run in
-separate runtime smoke, not as a fragile ARM64 build gate.
-The final native images are 574,497,328 bytes on amd64 (574.5 MB / 547.9 MiB)
-and 604,961,134 bytes on ARM64 (605.0 MB / 576.9 MiB).
+Build-time checks use identity, imports, executable presence and library linkage; actual numerical enrichment, CLI formatting and rendering are post-build checks on both architectures.
+This build measured 574,468,571 bytes on amd64 and 604,932,385 bytes on arm64
+in Docker (uncompressed engine sizes). The amd64 Apptainer SIF is 178,114,560
+bytes. These are not registry download sizes.
 Scientific Python, upstream example data, source archives and license/provenance
 material are retained. The image contains no build compiler or temporary build
 tree; the remaining major dependencies support the advertised APIs.
@@ -281,36 +288,16 @@ new elim behavior and offline resource contracts. Each test is independent and
 does not require production mounts or network. Runtime writes are limited to
 unique TMPDIR scratch/cache and explicitly requested output/resource directories.
 
-The 1.6.8 candidate was freshly built and verified on 2026-10-29; previous
-1.6.7 results were not used to certify this successor:
-
-| Native environment | Actual validated backends | Evidence |
-| --- | --- | --- |
-| xjp Linux amd64 | Docker, Podman, Apptainer | PASS: fresh offline smoke; D/P non-root read-only roots; same-OCI SIF; real-wrapper main paths, resources and interruption/recovery |
-| macOS-hosted Linux arm64 | Docker, Podman | PASS: native build; offline and non-root read-only smoke; real-wrapper paths, resources and host-bind transaction regressions |
-
-The passing direct matrix contains 234 independent probes: 26 per mode, including
-combined command existence, 15 individual commands and ten manifest tests.
-Real-wrapper checks cover quoted paths, both rendering engines, explicit
-HTTPS/offline resource setup, administrator-once read-only consumption, corrupt
-resource rejection and interrupted-install recovery. The 1.6.8 GPAD/Python fixes
-and prior MICA correction use small independent synthetic fixtures.
-Seventeen transaction regressions cover early interruption, output failure,
-parent/staging substitution, existing destinations and READY-last publication.
-They also pass through the actual wrapper on writable host mounts in all five
-tested platform/backend combinations. On xjp, actual INT/TERM interruption,
-recovery and repeated installation preserve old resources. Fixed official slim
-HTTPS installation, offline basic/GAF installation, root-once read-only sharing
-and a real HTTPS partial-resume check passed. These tests use synthetic or small
-public fixtures, not production research data.
-
-The Action is unchanged and byte-identical to fresh taf new. ARM64 Apptainer is
-not separately validated: the native platform and backend axes are covered,
-but this cross-combination is not claimed as tested. Full production-scale
-scientific accuracy, every organism/catalog, live GOlr services and future public
-CI/GHCR/Index are not certified by these packaging tests. Public images require
-their own post-publication digest, non-root permission and Index/SIF checks.
-Local publish dry-run and candidate readiness do not mean this version is published.
+The 1.6.9-r1 candidate passed native amd64 on xjp (Docker, Podman and a
+read-only Apptainer SIF) and native arm64 Docker/Podman. Both plotting engines
+produced real PNG/SVG/GML files; the prior 1.6.8-r1 slim member remained
+byte-identical after installing its JSON sibling and repeating setup. This
+verifies the packaging, not the scientific interpretation of an analysis.
+Ordinary users must be able to reuse verified site resources read-only. Wrong
+catalog identities, invalid siblings, interrupted setup, recovery and repeat setup
+must not overwrite an existing resource. Full production-scale scientific
+validation, future download availability and live GOlr results remain outside
+the container packaging tests.
 
 ## License and Citation
 
@@ -321,4 +308,4 @@ licenses, patch and package inventories are retained in the image.
 Klopfenstein DV et al. GOATOOLS: A Python library for Gene Ontology analyses.
 Scientific Reports. 2018;8:10872. https://doi.org/10.1038/s41598-018-28948-z
 
-Upstream manual: https://github.com/tanghaibao/goatools/blob/v1.6.8/README.md
+Upstream manual: https://github.com/tanghaibao/goatools/blob/v1.6.9/README.md
