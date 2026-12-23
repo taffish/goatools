@@ -3,14 +3,14 @@
 FROM python:3.12-slim-bookworm@sha256:34386ef0cb081344d7ec1c103ba398e6e9f64e9ab3a1509accc92a4e24a07258 AS builder
 
 ARG TARGETARCH
-ARG GOATOOLS_VERSION=1.6.9
-ARG GOATOOLS_COMMIT=73c07dce032ee313b68adf1113735ff27cc96aab
+ARG GOATOOLS_VERSION=1.6.11
+ARG GOATOOLS_COMMIT=0fb2e3c8c872593fb0a40887e07011438951430d
 # Official artifacts are hash-checked; a 404 is not permission to change a hash.
 # Recover identical verified bytes or review a successor and rerun the full suite.
-ARG GOATOOLS_WHEEL_URL=https://files.pythonhosted.org/packages/d0/65/3f7a8aac7d40d2765227a06ece45e5bbf19170794a193832c1f8d70523f9/goatools-1.6.9-py3-none-any.whl
-ARG GOATOOLS_WHEEL_SHA256=a314447f6eecf0efbac2c90ccf78ff07daa106cac2966b630e9cbadd2dc12c13
-ARG GOATOOLS_SDIST_URL=https://files.pythonhosted.org/packages/85/f2/6a0da2d3d3008af925d400052d5b23c6486455dd1d24b187478d308b8ac6/goatools-1.6.9.tar.gz
-ARG GOATOOLS_SDIST_SHA256=8f1c3511cecef1bd53d401e0635e22a3f5c80e33102dbbfeb0346fd9dc10313a
+ARG GOATOOLS_WHEEL_URL=https://files.pythonhosted.org/packages/e4/4c/4401fe0493af20a3568a868c3d01f674637439a6e876fc124b88472cdd5b/goatools-1.6.11-py3-none-any.whl
+ARG GOATOOLS_WHEEL_SHA256=d94cd7e22e4d72f48d6d38406f3cc62764d79c2e5e3084e7ca36b7850b90e9ec
+ARG GOATOOLS_SDIST_URL=https://files.pythonhosted.org/packages/a9/c6/5d274029ad5e5b628f4651d12f8215c1e71ebd96b393422a2ea5effdf9f3/goatools-1.6.11.tar.gz
+ARG GOATOOLS_SDIST_SHA256=ce567571f21fb883e22b4e6bccc55f1203c05ed64aa2361d41f40aa6c077b706
 ARG PYSOLR_VERSION=3.11.0
 ARG PYSOLR_SDIST_URL=https://files.pythonhosted.org/packages/0d/2a/b6c793a17e173524ccc7a90cdd8ebb65264f6ebcdb1942eba2478ec3a85e/pysolr-3.11.0.tar.gz
 ARG PYSOLR_SDIST_SHA256=bbd0e7467835316880f994b55386c9bc3c146733c17d85a3fed317755976c40a
@@ -42,7 +42,6 @@ RUN set -eux; \
        && apt-get -o Acquire::Retries=5 install -y --no-install-recommends \
             ca-certificates \
             curl \
-            patch \
             tar; then \
         break; \
       fi; \
@@ -53,8 +52,8 @@ RUN set -eux; \
 
 WORKDIR /tmp/goatools-build
 
-COPY docker/goatools-1.6.5-pydot-wrap-width.patch /tmp/goatools-pydot.patch
-
+# Retain the GOATOOLS source subset without the new top-level data/ and tests/
+# fixtures. Only the original sdist at its recorded URL matches the sdist hash.
 # Transitive PyPI requirements are resolved at build time and can drift. The fixed
 # top-level URLs do not lock that graph. Inspect pip freeze and revalidate changes.
 RUN --mount=type=cache,target=/root/.cache/pip set -eux; \
@@ -115,19 +114,12 @@ RUN --mount=type=cache,target=/root/.cache/pip set -eux; \
       "./${pygraphviz_wheel}" \
       "./goatools-${GOATOOLS_VERSION}-py3-none-any.whl"; \
     /opt/goatools/venv/bin/python -m pip check; \
-    site_packages="$(/opt/goatools/venv/bin/python -c \
-      'import sysconfig; print(sysconfig.get_paths()["purelib"])')"; \
-    patch -d "${site_packages}" -p1 < /tmp/goatools-pydot.patch; \
-    grep -A6 -F 'grph = self.make_graph_pydot(' \
-      "${site_packages}/goatools/obo_parser.py" | grep -F 'wrap_width,' >/dev/null; \
-    rm -f "${site_packages}/goatools/obo_parser.py.orig"; \
     mkdir -p \
       /opt/goatools/share/doc/goatools \
       /opt/goatools/share/licenses/goatools \
       /opt/goatools/share/licenses/networkx \
       /opt/goatools/share/licenses/pysolr \
       /opt/goatools/share/licenses/pygraphviz \
-      /opt/goatools/share/patches \
       /opt/goatools/share/provenance \
       /opt/goatools/share/sources \
       /opt/goatools/share/testdata; \
@@ -149,18 +141,17 @@ RUN --mount=type=cache,target=/root/.cache/pip set -eux; \
       /opt/goatools/share/doc/goatools/pyproject.toml; \
     install -m 0644 /tmp/goatools-src/setup.cfg \
       /opt/goatools/share/doc/goatools/setup.cfg; \
-    install -m 0644 "goatools-${GOATOOLS_VERSION}.tar.gz" \
-      "/opt/goatools/share/sources/goatools-${GOATOOLS_VERSION}.tar.gz"; \
+    tar -C /tmp/goatools-src --sort=name --mtime=@0 --owner=0 --group=0 --numeric-owner \
+      --exclude=./data --exclude=./tests -czf \
+      "/opt/goatools/share/sources/goatools-${GOATOOLS_VERSION}-source-subset.tar.gz" .; \
+    (cd /opt/goatools/share/sources \
+      && sha256sum "goatools-${GOATOOLS_VERSION}-source-subset.tar.gz" > GOATOOLS-SHA256SUMS); \
     install -m 0644 "pysolr-${PYSOLR_VERSION}.tar.gz" \
       "/opt/goatools/share/sources/pysolr-${PYSOLR_VERSION}.tar.gz"; \
     install -m 0644 "networkx-${NETWORKX_VERSION}.tar.gz" \
       "/opt/goatools/share/sources/networkx-${NETWORKX_VERSION}.tar.gz"; \
     install -m 0644 "pygraphviz-${PYGRAPHVIZ_VERSION}.tar.gz" \
       "/opt/goatools/share/sources/pygraphviz-${PYGRAPHVIZ_VERSION}.tar.gz"; \
-    install -m 0644 /tmp/goatools-pydot.patch \
-      /opt/goatools/share/patches/goatools-1.6.5-pydot-wrap-width.patch; \
-    (cd /opt/goatools/share/patches \
-      && sha256sum goatools-1.6.5-pydot-wrap-width.patch > SHA256SUMS); \
     /opt/goatools/venv/bin/python -m pip freeze \
       > /opt/goatools/share/provenance/python-packages.txt; \
     { \
@@ -171,6 +162,8 @@ RUN --mount=type=cache,target=/root/.cache/pip set -eux; \
       printf 'goatools_wheel_sha256=%s\n' "${GOATOOLS_WHEEL_SHA256}"; \
       printf 'goatools_sdist_url=%s\n' "${GOATOOLS_SDIST_URL}"; \
       printf 'goatools_sdist_sha256=%s\n' "${GOATOOLS_SDIST_SHA256}"; \
+      printf 'goatools_source_subset=../sources/goatools-%s-source-subset.tar.gz (sdist contents except top-level data/ and tests/)\n' "${GOATOOLS_VERSION}"; \
+      printf 'goatools_source_subset_sha256=%s\n' "$(cut -d ' ' -f1 /opt/goatools/share/sources/GOATOOLS-SHA256SUMS)"; \
       printf 'pysolr_version=%s\n' "${PYSOLR_VERSION}"; \
       printf 'pysolr_sdist_sha256=%s\n' "${PYSOLR_SDIST_SHA256}"; \
       printf 'networkx_version=%s\n' "${NETWORKX_VERSION}"; \
@@ -179,8 +172,6 @@ RUN --mount=type=cache,target=/root/.cache/pip set -eux; \
       printf 'networkx_scope=GOATOOLS plot_go_term --gml conversion for Cytoscape\n'; \
       printf 'pygraphviz_version=%s\n' "${PYGRAPHVIZ_VERSION}"; \
       printf 'pygraphviz_sdist_sha256=%s\n' "${PYGRAPHVIZ_SDIST_SHA256}"; \
-      printf 'compatibility_patch=goatools-1.6.5-pydot-wrap-width.patch\n'; \
-      printf 'compatibility_patch_scope=pass the advertised wrap_width option to the pydot graph builder\n'; \
       printf 'external_data=GO OBO, GO slim, GAF, GPAD, gene2go, and id2gos files are user supplied and not bundled\n'; \
       printf 'goatools_test_data_retained=true\n'; \
     } > /opt/goatools/share/provenance/source.txt
@@ -212,12 +203,11 @@ RUN set -eux; \
       /tmp/goatools-src \
       /tmp/networkx-src \
       /tmp/pysolr-src \
-      /tmp/pygraphviz-src \
-      /tmp/goatools-pydot.patch
+      /tmp/pygraphviz-src
 
 FROM python:3.12-slim-bookworm@sha256:34386ef0cb081344d7ec1c103ba398e6e9f64e9ab3a1509accc92a4e24a07258 AS runtime
 
-ARG GOATOOLS_VERSION=1.6.9
+ARG GOATOOLS_VERSION=1.6.11
 ARG NETWORKX_VERSION=3.6.1
 ARG PYSOLR_VERSION=3.11.0
 ARG PYGRAPHVIZ_VERSION=2.0
@@ -277,7 +267,7 @@ COPY docker/taffish_goatools_policy.py docker/taffish_goatools_policy.pth /opt/g
 FROM runtime AS final
 
 # Redeclare the build argument for builders that do not inherit stage ARG values.
-ARG GOATOOLS_VERSION=1.6.9
+ARG GOATOOLS_VERSION=1.6.11
 
 RUN set -eux; \
     chmod 0755 /opt/goatools/share/testdata/goatools-smoke.sh /usr/local/bin/goatools-resources; \

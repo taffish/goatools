@@ -114,8 +114,8 @@ import statsmodels
 import xlsxwriter
 from goatools.base import nopen
 
-assert goatools.__version__ == "1.6.9"
-assert md.version("goatools") == "1.6.9"
+assert goatools.__version__ == "1.6.11"
+assert md.version("goatools") == "1.6.11"
 assert md.version("networkx") == "3.6.1"
 assert md.version("pysolr") == "3.11.0"
 assert md.version("pygraphviz") == "2.0"
@@ -191,6 +191,21 @@ run_graphics() {
   tmp="$(mktemp -d "${TMPDIR:-/tmp}/taf-goatools-graphics.XXXXXX")"
   make_fixture "${tmp}"
 
+  goatools plot_go_term "${tmp}/go.obo" --term=GO:0000001 \
+    --wrap-width=7 --output="${tmp}/default.svg"
+  python - "${tmp}/default.svg" <<'PY'
+import sys
+from xml.etree import ElementTree
+from inspect import signature
+from goatools.cli.plot_go_term import _get_argparser
+from goatools.obo_parser import GODag
+
+assert _get_argparser().parse_args([]).engine == "pydot"
+assert signature(GODag.draw_lineage).parameters["engine"].default == "pydot"
+labels = {n.text for n in ElementTree.parse(sys.argv[1]).findall(".//{*}text")}
+assert {"alpha", "process"} <= labels, labels
+PY
+
   goatools plot_go_term \
     "${tmp}/go.obo" \
     --term=GO:0000001 \
@@ -237,6 +252,12 @@ for alg, alternative in (("classic", "two-sided"), ("elim", "greater")):
                             alternative=alternative, methods=["fdr_bh"])
     results = goea.run_study(study)
     by_id = {r.GO: r for r in results}
+    repeated = GOEnrichmentStudy(population + [0, 1, 19], assoc, dag, algorithm=alg,
+                                 alternative=alternative, methods=["fdr_bh"])
+    assert repeated.pop_n == goea.pop_n == 20
+    duplicate_results = repeated.run_study(study)
+    assert {r.GO: (r.ratio_in_pop, r.p_uncorrected) for r in duplicate_results} == {
+        k: (r.ratio_in_pop, r.p_uncorrected) for k, r in by_id.items()}
     assert 0 < by_id["GO:0000001"].p_uncorrected < 0.01
     assert all(0 <= r.p_uncorrected <= 1 for r in results)
     assert "GO:0008150" in by_id
@@ -270,7 +291,15 @@ case "${mode}" in
     # Full CLI, enrichment, graphics and correction checks run after the image builds.
     command -v find_enrichment.py >/dev/null
     command -v dot >/dev/null
-    python -c 'from goatools.obo_parser import GODag; from goatools.godag.obographs import OboGraphsReader'
+    tmp="$(mktemp -d "${TMPDIR:-/tmp}/taf-goatools-build.XXXXXX")"
+    make_fixture "$tmp"
+    python - "$tmp/go.obo" <<'PYCODE'
+import sys
+from goatools.obo_parser import GODag
+from goatools.godag.obographs import OboGraphsReader
+dag = GODag(sys.argv[1], prt=None)
+assert dag["GO:0000001"].get_all_parents() == {"GO:0008150"}
+PYCODE
     ;;
   all)
     run_identity
