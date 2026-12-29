@@ -1,59 +1,192 @@
-# goatools
+# GOATOOLS
 
-`goatools` packages GOATOOLS for TAFFISH.
+GOATOOLS tests gene sets for Gene Ontology enrichment and visualizes relationships between ontology terms.
 
-Package identity:
+> If you use TAFFISH in your research, please [cite the TAFFISH paper](https://doi.org/10.1093/bioinformatics/btag825).
 
-- name: `goatools`; command: `taf-goatools`; kind: `tool`
-- version: `1.6.11-r1`; TAFFISH packaging license: Apache-2.0
-- upstream: [GOATOOLS v1.6.11](https://github.com/tanghaibao/goatools/tree/v1.6.11)
-- upstream commit: `0fb2e3c8c872593fb0a40887e07011438951430d`; upstream license: BSD-2-Clause
-- native platforms: `linux/amd64`, `linux/arm64`
+**TAFFISH Tool** · `goatools` · `1.6.11-r1` · [Upstream](https://github.com/tanghaibao/goatools) · [TAFFISH Hub](https://taffish.github.io/en/apps/goatools/1.6.11-r1/)
 
-## What This App Packages
-
-The image includes the official PyPI wheel, Python 3.12, declared dependencies, the GOATOOLS
-dispatcher and standalone commands, Graphviz, pydot, pygraphviz, NetworkX
-(for GML export), pysolr (for the advertised GOlr command), curl and gzip.
-The Python API and upstream `goatools.test_data` remain available.
-
-This version reads OBO text and OBO Graphs JSON. GOEnrichmentStudy now counts
-each population ID once in Python. Repeated IDs could inflate the denominator
-and change Fisher-test results in 1.6.9. The CLI already reads the population
-into a set. Check for duplicate IDs when comparing historical Python runs.
-
-The default engine for `plot_go_term` and `GODag.draw_lineage` is now pydot.
-Upstream forwards the wrapping width itself, so the previous compatibility
-patch has been removed. Use `--engine=pygraphviz` to retain the earlier engine.
-GOATOOLS no longer declares setuptools as a runtime dependency. The image
-still includes it through pysolr. The scoring code comes directly from the wheel.
-
-## Scope and Interfaces
-
-Supported: enrichment, GO DAG traversal/semantic Python APIs, GO-list comparison,
-GO slim mapping, GAF/GPAD/gene2go/id2gos input, hierarchy text, TSV/XLSX,
-SVG/PNG and optional GML. Upstream commands include `compare_gos`,
-`fetch_associations`, `find_enrichment`, `go_plot`, `map_to_slim`,
-`ncbi_gene_results_to_python`, `plot_go_term`, `prt_terms`, `wr_hier`,
-and `wr_sections`.
-
-Graphviz renders files without a desktop. Open GML files in an external
-application such as Cytoscape. GOATOOLS has no packaged GUI or service entry
-point. Its example notebooks and external documentation site are optional.
+**[Installation](#installation) · [Data and Databases](#data-and-databases) · [Quick Start](#quick-start) · [Usage](#usage) · [Inputs and Outputs](#inputs-and-outputs) · [Technical Details](#technical-details) · [Citation](#license-and-citation)**
 
 ## Installation
 
-After this candidate has been published and indexed:
+New to TAFFISH? [Install TAFFISH](https://github.com/taffish/taffish-docs/blob/main/en/quick-start.en.md#install-taffish) and prepare a supported container backend first.
+
+Container platforms: `linux/amd64`, `linux/arm64`.
 
 ```sh
+taf update
 taf install goatools 1.6.11-r1
 ```
 
-For local candidate testing, run `taf build` in this repository and use
-`target/taf-goatools-v1.6.11-r1` with the matching locally built image.
-The results below refer to the local candidate.
+## Data and Databases
 
-## Usage and Command Mode
+<details>
+<summary>Resources, Databases, and Platform</summary>
+
+The image does not bundle production ontologies or annotations. Resource units are
+individual fixed ontology/slim/GAF/GPAD/gene2go snapshots. Study lists and custom
+id2gos tables remain project inputs. GOlr queries are explicitly online dynamic
+results, not a reproducible global database.
+
+The `goatools-resources` helper installs explicitly selected members, never a
+whole family by default. Built-in recipes are:
+
+| ID | Named file | Bytes |
+| --- | --- | ---: |
+| go-2026-08-05-basic | go-basic.obo | 32,227,785 |
+| go-2026-08-05-basic-json | go-basic.json | 71,156,277 |
+| go-2026-08-05-slim-generic | goslim_generic.obo | 125,864 |
+| go-2026-08-05-yeast-gaf | YEAST-mod.gaf.gz | 2,249,310 |
+
+These use the dated GO 2026-08-05 release, SHA256 and exact sizes. Ontology headers
+identify 2026-07-26, which is distinct from the distribution date and app version.
+Recipes reside in `src/resource-catalog.json`; the same file is frozen into the
+wrapper and installed in the image. GO data are CC-BY-4.0, separate
+from the software license; preserve attribution and cite the selected release.
+See [GO terms and citation](https://geneontology.org/docs/go-citation-policy/).
+
+#### Personal setup and administrator-once sharing
+
+```sh
+mkdir -p "$HOME/.local/share/taffish/databases"
+cd "$HOME/.local/share/taffish/databases"
+export TAFFISH_GOATOOLS_DB_AUTO_MOUNT=0
+taf-goatools goatools-resources --db-root goatools --resource go-2026-08-05-basic --dry-run
+taf-goatools goatools-resources --db-root goatools --resource go-2026-08-05-basic --allow-network
+taf-goatools goatools-resources --db-root goatools --resource go-2026-08-05-slim-generic --allow-network
+taf-goatools goatools-resources --db-root goatools --verify
+unset TAFFISH_GOATOOLS_DB_AUTO_MOUNT
+```
+
+Each selected versioned member has its own subdirectory, original data bytes,
+recipe, resource license, SHA256 inventory and READY receipt. Repeating a complete
+installation verifies the entire existing resource root before skipping the selected member.
+A corrupt sibling is rejected without changing any previously installed data. The helper never replaces an existing member,
+even with `--force`; choose a new root to repair a corrupt installed member.
+`--force` explicitly resets bad/partial download cache only.
+Installation uses Linux directory descriptors to pin its resource root, private
+cache and newly created staging directory. If a path is replaced during an
+installation, it fails with a diagnostic and never follows that replacement for
+cleanup. Unrecognized or identity-changed staging directories are retained for
+inspection. Atomic no-replace publication also refuses an empty destination
+created by another process. Host shares without Linux no-replace rename (including
+Docker Desktop gRPC FUSE) use an exclusive new directory and hardlinks, with READY
+committed atomically last. Automatic discovery and helper verification require that complete marker/inventory;
+concurrent reads may fail closed while installation is in progress. A failed
+uncommitted install removes only this transaction's files, never a foreign child.
+The filesystem must support either no-replace rename or same-filesystem hardlinks.
+These are packaging safety checks, not GO algorithms.
+
+Administrators can run the same setup once under
+`/usr/local/share/taffish/databases/goatools` or
+`/opt/taffish/databases/goatools`. Prepare and authorize the writable parent
+outside this app; it never runs sudo or changes existing directory ownership/mode.
+New published directories are 0755 and files 0644, including with umask 077.
+Consumers mount them read-only and need neither network nor write permission.
+
+Setup is serialized by an advisory lock in a caller-owned private sibling
+`.<root-name>.goatools-cache` directory. Downloads have bounded retries, resumable
+partials and full SHA/size verification; a zero-byte partial restarts normally.
+Invalid completed caches fail closed unless explicitly reset. Staging and final
+members share a filesystem; publication is an atomic rename or READY-last commit. Peak per-member
+space is cache + stage + 64 MiB reserve. Cache is reusable; retained verified
+downloads consume approximately the installed data size again. SIGINT/TERM/HUP
+must preserve existing members. SIGKILL may leave private staging or an incomplete
+READY-last member; verification rejects an incomplete member and an administrator
+must inspect it before reuse. Do not treat an unverified directory as installed.
+Do not remove locks/caches while another installation runs.
+Use one installer at a time across hosts and VMs. A macOS process holding
+the lock did not exclude Docker Desktop's Linux guest in testing. Two
+containers in the same guest did respect the lock.
+
+#### Discovery, override, disable, and backend fallback
+
+Priority: `TAFFISH_GOATOOLS_DB_PATH`, then
+`~/.local/share/taffish/databases/goatools`, then `/usr/local/share/...`,
+then `/opt/taffish/...`. The first existing root must pass schema-marker and
+full inventory hashes; valid root symlinks are physically resolved, internal
+symlinks and dangling roots are rejected. Partial catalogs are allowed only when
+all installed members validate. No cross-root search or missing-member download
+occurs. Shared storage is exposed at `/go-resources`; the caller still selects
+the exact data file. Automatic validation requires host Python 3 (standard library
+only, isolated mode). The frozen `src/resource_validation.py` is also copied into
+the image and imported by the installer: both paths check the same recipe schema,
+member ID/directory, filename, size, content SHA256, inventory, READY and license/source.
+A renamed or re-signed but inconsistent member fails before mounting. A valid root
+symlink is resolved physically; inner symlinks are rejected.
+If host Python 3 is unavailable, disable discovery, use `goatools-resources --verify`
+inside the container against an explicit read-only bind, then use that verified
+root manually. Missing Python is an error, not permission to skip verification.
+
+`TAFFISH_GOATOOLS_DB_AUTO_MOUNT=0` disables discovery for setup or manual paths.
+`TAFFISH_GOATOOLS_DB_PATH="/absolute/prepared root"` overrides discovery.
+Roots containing a colon or comma cannot use automatic mounts; use a safe alias
+or backend-supported manual mapping instead.
+
+| Capability | Docker | Podman | Apptainer |
+| --- | --- | --- | --- |
+| Select backend | TAFFISH_CONTAINER_BACKEND=docker | TAFFISH_CONTAINER_BACKEND=podman | TAFFISH_CONTAINER_BACKEND=apptainer |
+| Automatic shared root | read-only volume | read-only volume | read-only bind |
+| Manual read-only mapping | TAFFISH_DOCKER_RUN_ARGS="-v /srv/go:/go-resources:ro" | TAFFISH_PODMAN_RUN_ARGS="-v /srv/go:/go-resources:ro" | TAFFISH_APPTAINER_RUN_ARGS="--bind /srv/go:/go-resources:ro" |
+| Setup parent mapping | TAFFISH_DOCKER_RUN_ARGS="-v /srv/taffish/databases:/install" | TAFFISH_PODMAN_RUN_ARGS="-v /srv/taffish/databases:/install" | TAFFISH_APPTAINER_RUN_ARGS="--bind /srv/taffish/databases:/install" |
+| Offline policy | --network none | --network none | --net --network none (site permission required) |
+
+For the setup mappings, disable discovery and pass `--db-root /install/goatools`.
+Do not map only a read-only resource member or omit the writable sibling cache
+parent. Project-local inputs in the working directory remain a backend-neutral
+fallback. Apptainer requires native compatible Linux; macOS is not an Apptainer host.
+
+#### Other fixed snapshots and online boundaries
+
+`--recipe FILE.json` supports an explicitly chosen single resource without changing
+the app. Required fields are `id`, `version`, `filename`, HTTPS `url`,
+64-character lowercase `sha256`, positive `size` in bytes, `license` and
+`attribution`. Use a new versioned ID for different bytes; do not repoint an old
+identity. Inspect the built-in catalog for exact examples.
+`--archive-dir DIR` supplies the original named files offline, with identical
+SHA/size validation. A recipe records provenance, not an automatic license grant:
+review the selected provider's terms before installation or site redistribution.
+
+The built-in catalog is deliberately not a list of every organism. Other GO
+GAF/GPAD/slim snapshots use the same locked recipe contract. NCBI gene2go uses a
+mutable FTP/HTTPS endpoint: retain an exact snapshot, its digest/size, attribution
+and applicable [NCBI policies](https://www.ncbi.nlm.nih.gov/home/about/policies/);
+supply an offline archive when upstream no longer serves those bytes. Study
+inputs and dynamic GOlr responses have no implied canonical global identity.
+
+Upstream source files and algorithms are retained, but a separate Python startup
+hook blocks legacy implicit resource I/O (`base.dnld_file`, HTTP/FTP fetches and
+remote `nopen`). Legacy convenience calls for missing default or explicit local
+OBO/annotation paths fail with `GOATOOLS_RESOURCE_MISSING` before a request or
+download temporary is created. Ordinary local-file readers retain upstream errors.
+Existing local inputs retain upstream behavior; no ontology, scoring or statistical
+code is replaced. This guard is packaging policy, not an upstream algorithm patch.
+Downloads belong to the explicit `goatools-resources` setup command:
+without `--allow-network` it only reuses verified installed members/cache or
+`--archive-dir` files. Opt-in downloads use the selected fixed recipe's HTTPS URL,
+size and checksum and the explicit persistent `--db-root`; the flag does not enable
+mutable analysis-time fallback. `--dry-run` reports the effective network policy.
+Pass local paths and enforce offline backend policy for reproducible analysis.
+`fetch_associations` sends its query to the configured GOlr endpoint. Server
+availability, current content and completeness depend on the service. The
+download policy leaves arbitrary user Python and shell networking unchanged.
+
+</details>
+
+## Quick Start
+
+Provide local `go.obo`, one ID per line in `study.txt` and `population.txt`, and a gene-to-GO mapping in `association.txt` with semicolon-separated GO IDs. Use a fresh output path.
+
+```sh
+taf-goatools-v1.6.11-r1 goatools find_enrichment study.txt population.txt association.txt --annofmt=id2gos --obo=go.obo --outfile=goea.tsv
+```
+
+Inspect `goea.tsv` for the enrichment results.
+
+## Usage
+
+### Usage and Command Mode
 
 ```sh
 taf-goatools --help
@@ -74,6 +207,14 @@ containing spaces, preserve literal inner quotes through the wrapper:
 taf-goatools goatools find_enrichment '"study set.txt"' population.txt association.txt \
   --annofmt=id2gos --obo=go.obo --outfile='"result table.tsv"'
 ```
+
+### TAFFISH help
+
+```sh
+taf-goatools-v1.6.11-r1 --help
+```
+
+See [this release on TAFFISH Hub](https://taffish.github.io/en/apps/goatools/1.6.11-r1/) for the original help and, where available, structured guides, parameters and command previews.
 
 ## Inputs and Outputs
 
@@ -108,7 +249,7 @@ Consult upstream help for the one-sided Fisher requirement and the interpretatio
 of additional correction on elim. TAFFISH does not choose scientific defaults
 or certify a background population, evidence-code policy or annotation release.
 
-### Keep input and output paths distinct
+#### Keep input and output paths distinct
 
 Start in a fresh writable directory. Use copies of your inputs, keep the
 originals elsewhere and choose separate, unused output names. Check all the
@@ -171,7 +312,7 @@ trigger a Python module import, which can execute code. Trimming can turn
 a filename into such a name in the first two commands. Only use trusted
 definitions and check the reported groups.
 
-### Check the correction and report
+#### Check the correction and report
 
 For `find_enrichment` with Holm-Sidak or Simes-Hochberg as the only correction,
 the underscored method names shown in native help cause `UNRECOGNIZED METHOD`.
@@ -193,7 +334,7 @@ Avoid relying on this option. Grouped TXT, TSV and XLSX tables written by
 `--outfile` summarize terms. They do not provide the advertised per-gene
 report with section membership and term P-values.
 
-### Check term selections and plots
+#### Check term selections and plots
 
 - `plot_go_term --description` and `plot_go_term.py --description` can raise
   `TypeError` when sorting `GOTerm` objects in a multi-term OBO. The command
@@ -225,7 +366,7 @@ taf-goatools goatools go_plot GO:0000003 --obo go.obo --sections sections.txt -o
 taf-goatools goatools go_plot GO:0000003 --obo go.obo --gpad - -o annotated.png < annotations.gpad
 ```
 
-### Protect existing outputs
+#### Protect existing outputs
 
 Start with an empty output directory and keep inputs separate. Several native
 commands overwrite outputs without confirmation. Check files even after exit 0.
@@ -250,7 +391,7 @@ commands overwrite outputs without confirmation. Check files even after exit 0.
   replacing a known good copy. Use full NCBI Gene TSV exports with the expected
   columns, including Aliases in column 7.
 
-### Compare GO lists using text
+#### Compare GO lists using text
 
 `compare_gos --xlsx` can exit 0 with **column headings that do not match
 the data**. This happens with or without `--verbose` when the input filenames
@@ -276,157 +417,79 @@ and `one.list`. The text key identifies both as `one`, even in separate
 directories. The workbook's `*_desc.txt` explains marks but cannot correct
 the headings.
 
-## Resources, Databases, and Platform
+## Technical Details
 
-The image does not bundle production ontologies or annotations. Resource units are
-individual fixed ontology/slim/GAF/GPAD/gene2go snapshots. Study lists and custom
-id2gos tables remain project inputs. GOlr queries are explicitly online dynamic
-results, not a reproducible global database.
+Release: [v1.6.11-r1](https://github.com/taffish/goatools/tree/v1.6.11-r1) · [Package manifest](https://github.com/taffish/goatools/blob/f9a58154396e525f9fb5a05e19b11d667f9ddf85/taffish.toml) · Image: `ghcr.io/taffish/goatools:1.6.11-r1`
 
-The `goatools-resources` helper installs explicitly selected members, never a
-whole family by default. Built-in recipes are:
+<details>
+<summary>Package overview</summary>
 
-| ID | Named file | Bytes |
-| --- | --- | ---: |
-| go-2026-08-05-basic | go-basic.obo | 32,227,785 |
-| go-2026-08-05-basic-json | go-basic.json | 71,156,277 |
-| go-2026-08-05-slim-generic | goslim_generic.obo | 125,864 |
-| go-2026-08-05-yeast-gaf | YEAST-mod.gaf.gz | 2,249,310 |
+`goatools` packages GOATOOLS for TAFFISH.
 
-These use the dated GO 2026-08-05 release, SHA256 and exact sizes. Ontology headers
-identify 2026-07-26, which is distinct from the distribution date and app version.
-Recipes reside in `src/resource-catalog.json`; the same file is frozen into the
-wrapper and installed in the image. GO data are CC-BY-4.0, separate
-from the software license; preserve attribution and cite the selected release.
-See [GO terms and citation](https://geneontology.org/docs/go-citation-policy/).
+Package identity:
 
-### Personal setup and administrator-once sharing
+- name: `goatools`; command: `taf-goatools`; kind: `tool`
+- version: `1.6.11-r1`; TAFFISH packaging license: Apache-2.0
+- upstream: [GOATOOLS v1.6.11](https://github.com/tanghaibao/goatools/tree/v1.6.11)
+- upstream commit: `0fb2e3c8c872593fb0a40887e07011438951430d`; upstream license: BSD-2-Clause
+- native platforms: `linux/amd64`, `linux/arm64`
+
+</details>
+
+<details>
+<summary>What This App Packages</summary>
+
+The image includes the official PyPI wheel, Python 3.12, declared dependencies, the GOATOOLS
+dispatcher and standalone commands, Graphviz, pydot, pygraphviz, NetworkX
+(for GML export), pysolr (for the advertised GOlr command), curl and gzip.
+The Python API and upstream `goatools.test_data` remain available.
+
+This version reads OBO text and OBO Graphs JSON. GOEnrichmentStudy now counts
+each population ID once in Python. Repeated IDs could inflate the denominator
+and change Fisher-test results in 1.6.9. The CLI already reads the population
+into a set. Check for duplicate IDs when comparing historical Python runs.
+
+The default engine for `plot_go_term` and `GODag.draw_lineage` is now pydot.
+Upstream forwards the wrapping width itself, so the previous compatibility
+patch has been removed. Use `--engine=pygraphviz` to retain the earlier engine.
+GOATOOLS no longer declares setuptools as a runtime dependency. The image
+still includes it through pysolr. The scoring code comes directly from the wheel.
+
+</details>
+
+<details>
+<summary>Scope and Interfaces</summary>
+
+Supported: enrichment, GO DAG traversal/semantic Python APIs, GO-list comparison,
+GO slim mapping, GAF/GPAD/gene2go/id2gos input, hierarchy text, TSV/XLSX,
+SVG/PNG and optional GML. Upstream commands include `compare_gos`,
+`fetch_associations`, `find_enrichment`, `go_plot`, `map_to_slim`,
+`ncbi_gene_results_to_python`, `plot_go_term`, `prt_terms`, `wr_hier`,
+and `wr_sections`.
+
+Graphviz renders files without a desktop. Open GML files in an external
+application such as Cytoscape. GOATOOLS has no packaged GUI or service entry
+point. Its example notebooks and external documentation site are optional.
+
+</details>
+
+<details>
+<summary>Installation notes and alternatives</summary>
+
+Install this release from TAFFISH Hub:
 
 ```sh
-mkdir -p "$HOME/.local/share/taffish/databases"
-cd "$HOME/.local/share/taffish/databases"
-export TAFFISH_GOATOOLS_DB_AUTO_MOUNT=0
-taf-goatools goatools-resources --db-root goatools --resource go-2026-08-05-basic --dry-run
-taf-goatools goatools-resources --db-root goatools --resource go-2026-08-05-basic --allow-network
-taf-goatools goatools-resources --db-root goatools --resource go-2026-08-05-slim-generic --allow-network
-taf-goatools goatools-resources --db-root goatools --verify
-unset TAFFISH_GOATOOLS_DB_AUTO_MOUNT
+taf install goatools 1.6.11-r1
 ```
 
-Each selected versioned member has its own subdirectory, original data bytes,
-recipe, resource license, SHA256 inventory and READY receipt. Repeating a complete
-installation verifies the entire existing resource root before skipping the selected member.
-A corrupt sibling is rejected without changing any previously installed data. The helper never replaces an existing member,
-even with `--force`; choose a new root to repair a corrupt installed member.
-`--force` explicitly resets bad/partial download cache only.
-Installation uses Linux directory descriptors to pin its resource root, private
-cache and newly created staging directory. If a path is replaced during an
-installation, it fails with a diagnostic and never follows that replacement for
-cleanup. Unrecognized or identity-changed staging directories are retained for
-inspection. Atomic no-replace publication also refuses an empty destination
-created by another process. Host shares without Linux no-replace rename (including
-Docker Desktop gRPC FUSE) use an exclusive new directory and hardlinks, with READY
-committed atomically last. Automatic discovery and helper verification require that complete marker/inventory;
-concurrent reads may fail closed while installation is in progress. A failed
-uncommitted install removes only this transaction's files, never a foreign child.
-The filesystem must support either no-replace rename or same-filesystem hardlinks.
-These are packaging safety checks, not GO algorithms.
+For local candidate testing, run `taf build` in this repository and use
+`target/taf-goatools-v1.6.11-r1` with the matching locally built image.
+The results below refer to the local candidate.
 
-Administrators can run the same setup once under
-`/usr/local/share/taffish/databases/goatools` or
-`/opt/taffish/databases/goatools`. Prepare and authorize the writable parent
-outside this app; it never runs sudo or changes existing directory ownership/mode.
-New published directories are 0755 and files 0644, including with umask 077.
-Consumers mount them read-only and need neither network nor write permission.
+</details>
 
-Setup is serialized by an advisory lock in a caller-owned private sibling
-`.<root-name>.goatools-cache` directory. Downloads have bounded retries, resumable
-partials and full SHA/size verification; a zero-byte partial restarts normally.
-Invalid completed caches fail closed unless explicitly reset. Staging and final
-members share a filesystem; publication is an atomic rename or READY-last commit. Peak per-member
-space is cache + stage + 64 MiB reserve. Cache is reusable; retained verified
-downloads consume approximately the installed data size again. SIGINT/TERM/HUP
-must preserve existing members. SIGKILL may leave private staging or an incomplete
-READY-last member; verification rejects an incomplete member and an administrator
-must inspect it before reuse. Do not treat an unverified directory as installed.
-Do not remove locks/caches while another installation runs.
-Use one installer at a time across hosts and VMs. A macOS process holding
-the lock did not exclude Docker Desktop's Linux guest in testing. Two
-containers in the same guest did respect the lock.
-
-### Discovery, override, disable, and backend fallback
-
-Priority: `TAFFISH_GOATOOLS_DB_PATH`, then
-`~/.local/share/taffish/databases/goatools`, then `/usr/local/share/...`,
-then `/opt/taffish/...`. The first existing root must pass schema-marker and
-full inventory hashes; valid root symlinks are physically resolved, internal
-symlinks and dangling roots are rejected. Partial catalogs are allowed only when
-all installed members validate. No cross-root search or missing-member download
-occurs. Shared storage is exposed at `/go-resources`; the caller still selects
-the exact data file. Automatic validation requires host Python 3 (standard library
-only, isolated mode). The frozen `src/resource_validation.py` is also copied into
-the image and imported by the installer: both paths check the same recipe schema,
-member ID/directory, filename, size, content SHA256, inventory, READY and license/source.
-A renamed or re-signed but inconsistent member fails before mounting. A valid root
-symlink is resolved physically; inner symlinks are rejected.
-If host Python 3 is unavailable, disable discovery, use `goatools-resources --verify`
-inside the container against an explicit read-only bind, then use that verified
-root manually. Missing Python is an error, not permission to skip verification.
-
-`TAFFISH_GOATOOLS_DB_AUTO_MOUNT=0` disables discovery for setup or manual paths.
-`TAFFISH_GOATOOLS_DB_PATH="/absolute/prepared root"` overrides discovery.
-Roots containing a colon or comma cannot use automatic mounts; use a safe alias
-or backend-supported manual mapping instead.
-
-| Capability | Docker | Podman | Apptainer |
-| --- | --- | --- | --- |
-| Select backend | TAFFISH_CONTAINER_BACKEND=docker | TAFFISH_CONTAINER_BACKEND=podman | TAFFISH_CONTAINER_BACKEND=apptainer |
-| Automatic shared root | read-only volume | read-only volume | read-only bind |
-| Manual read-only mapping | TAFFISH_DOCKER_RUN_ARGS="-v /srv/go:/go-resources:ro" | TAFFISH_PODMAN_RUN_ARGS="-v /srv/go:/go-resources:ro" | TAFFISH_APPTAINER_RUN_ARGS="--bind /srv/go:/go-resources:ro" |
-| Setup parent mapping | TAFFISH_DOCKER_RUN_ARGS="-v /srv/taffish/databases:/install" | TAFFISH_PODMAN_RUN_ARGS="-v /srv/taffish/databases:/install" | TAFFISH_APPTAINER_RUN_ARGS="--bind /srv/taffish/databases:/install" |
-| Offline policy | --network none | --network none | --net --network none (site permission required) |
-
-For the setup mappings, disable discovery and pass `--db-root /install/goatools`.
-Do not map only a read-only resource member or omit the writable sibling cache
-parent. Project-local inputs in the working directory remain a backend-neutral
-fallback. Apptainer requires native compatible Linux; macOS is not an Apptainer host.
-
-### Other fixed snapshots and online boundaries
-
-`--recipe FILE.json` supports an explicitly chosen single resource without changing
-the app. Required fields are `id`, `version`, `filename`, HTTPS `url`,
-64-character lowercase `sha256`, positive `size` in bytes, `license` and
-`attribution`. Use a new versioned ID for different bytes; do not repoint an old
-identity. Inspect the built-in catalog for exact examples.
-`--archive-dir DIR` supplies the original named files offline, with identical
-SHA/size validation. A recipe records provenance, not an automatic license grant:
-review the selected provider's terms before installation or site redistribution.
-
-The built-in catalog is deliberately not a list of every organism. Other GO
-GAF/GPAD/slim snapshots use the same locked recipe contract. NCBI gene2go uses a
-mutable FTP/HTTPS endpoint: retain an exact snapshot, its digest/size, attribution
-and applicable [NCBI policies](https://www.ncbi.nlm.nih.gov/home/about/policies/);
-supply an offline archive when upstream no longer serves those bytes. Study
-inputs and dynamic GOlr responses have no implied canonical global identity.
-
-Upstream source files and algorithms are retained, but a separate Python startup
-hook blocks legacy implicit resource I/O (`base.dnld_file`, HTTP/FTP fetches and
-remote `nopen`). Legacy convenience calls for missing default or explicit local
-OBO/annotation paths fail with `GOATOOLS_RESOURCE_MISSING` before a request or
-download temporary is created. Ordinary local-file readers retain upstream errors.
-Existing local inputs retain upstream behavior; no ontology, scoring or statistical
-code is replaced. This guard is packaging policy, not an upstream algorithm patch.
-Downloads belong to the explicit `goatools-resources` setup command:
-without `--allow-network` it only reuses verified installed members/cache or
-`--archive-dir` files. Opt-in downloads use the selected fixed recipe's HTTPS URL,
-size and checksum and the explicit persistent `--db-root`; the flag does not enable
-mutable analysis-time fallback. `--dry-run` reports the effective network policy.
-Pass local paths and enforce offline backend policy for reproducible analysis.
-`fetch_associations` sends its query to the configured GOlr endpoint. Server
-availability, current content and completeness depend on the service. The
-download policy leaves arbitrary user Python and shell networking unchanged.
-
-## Build, Image Size and Reproducibility
+<details>
+<summary>Build, Image Size and Reproducibility</summary>
 
 The official wheel, source distribution and explicit optional packages
 have fixed URLs and SHA-256 digests. The complete [PyPI source distribution](https://files.pythonhosted.org/packages/a9/c6/5d274029ad5e5b628f4651d12f8215c1e71ebd96b393422a2ea5effdf9f3/goatools-1.6.11.tar.gz)
@@ -462,7 +525,10 @@ Scientific Python, upstream example data, source archives and license/provenance
 material are retained. The image contains no build compiler or temporary build
 tree; the remaining major dependencies support the advertised APIs.
 
-## Testing and Boundaries
+</details>
+
+<details>
+<summary>Testing and Boundaries</summary>
 
 Local checks used small synthetic inputs. The original development and
 independent checks grouped tasks differently.
@@ -512,7 +578,13 @@ its 125,864 bytes by SHA-256. The other catalog entries were checked in the
 plan and offline validation paths. Production downloads for those entries,
 live GOlr results and scientific validity were outside these checks.
 
+</details>
+
 ## License and Citation
+
+TAFFISH packaging: `Apache-2.0`.
+
+Upstream license information: BSD-2-Clause.
 
 TAFFISH packaging: Apache-2.0. GOATOOLS: BSD-2-Clause. Explicit optional packages,
 Graphviz and their bundled components retain upstream licenses. The source subset, dependency archives,
@@ -522,3 +594,7 @@ Klopfenstein DV et al. GOATOOLS: A Python library for Gene Ontology analyses.
 Scientific Reports. 2018;8:10872. https://doi.org/10.1038/s41598-018-28948-z
 
 Upstream manual: https://github.com/tanghaibao/goatools/blob/v1.6.11/README.md
+
+### Citing TAFFISH
+
+Han K et al. [TAFFISH: shell-native command-level reproducibility for bioinformatics](https://doi.org/10.1093/bioinformatics/btag825). *Bioinformatics*. 2026;42(12):btag825.
