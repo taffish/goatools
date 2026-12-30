@@ -1,4 +1,4 @@
-goatools 1.6.11-r1    Enrichment, GO slim mapping, ontology traversal and plots
+goatools 1.6.12-r1    Enrichment, GO slim mapping, ontology traversal and plots
 
 Start here
   taf-goatools --help     Wrapper guide. --version gives its version, --compile the shell.
@@ -34,8 +34,8 @@ Local enrichment
   line. Each association.txt row has the form "gene1 GO:0000001;GO:0000002".
   taf-goatools goatools find_enrichment study.txt population.txt association.txt --annofmt=id2gos --obo=go.obo --outfile=goea.tsv
   Use --outfile=goea.xlsx for a workbook or --obo=go-basic.json for a JSON DAG.
-  For topology-aware scoring use --algorithm=elim. The default is classic.
-  Python GOEnrichmentStudy now counts each population ID once. Check duplicates.
+  The default is classic. For --algorithm=elim use an acyclic graph such as
+  go-basic.obo. In Python, omit has_part if it creates a cycle. Check duplicate IDs.
   For either method below alone, --method rejects underscores and needs the matching filter.
     --method holm-sidak --pval_field holm_sidak
     --method simes-hochberg --pval_field simes_hochberg
@@ -51,8 +51,8 @@ GO slim and graphics
   plot_go_term defaults to pydot. Add --gml for a graph to open in Cytoscape.
   An isolated term or both directions disabled can give a blank image and zero
   GML nodes even on exit 0. Use --engine=pygraphviz and check the selected node.
-  On a multi-term OBO, --description in plot_go_term or plot_go_term.py can
-  raise TypeError sorting terms before plotting. Omit --description to plot.
+  plot_go_term --description lists each term once in GO ID order.
+  Add --term to print the query term again and draw its lineage.
   prt_terms ignores -i and --ifile and can exit 0 showing 0 IDs. Pass GO IDs
   or a file with one ID per line to print descriptions.
   taf-goatools goatools prt_terms terms.txt --obo go.obo

@@ -4,9 +4,34 @@ GOATOOLS tests gene sets for Gene Ontology enrichment and visualizes relationshi
 
 > If you use TAFFISH in your research, please [cite the TAFFISH paper](https://doi.org/10.1093/bioinformatics/btag825).
 
-**TAFFISH Tool** · `goatools` · `1.6.11-r1` · [Upstream](https://github.com/tanghaibao/goatools) · [TAFFISH Hub](https://taffish.github.io/en/apps/goatools/1.6.11-r1/)
+**TAFFISH Tool** · `goatools` · `1.6.12-r1` · [Upstream](https://github.com/tanghaibao/goatools) · [TAFFISH Hub](https://taffish.github.io/en/browse/)
 
 **[Installation](#installation) · [Data and Databases](#data-and-databases) · [Quick Start](#quick-start) · [Usage](#usage) · [Inputs and Outputs](#inputs-and-outputs) · [Technical Details](#technical-details) · [Citation](#license-and-citation)**
+
+## What's Included
+
+GOATOOLS 1.6.12 provides ten Gene Ontology (GO) subcommands and a Python API.
+Put the subcommand after `taf-goatools goatools`. To run a standalone script
+or use the bundled Python 3.12 interpreter, put the script name or `python`
+directly after `taf-goatools`.
+
+| Task | Subcommands | Standalone scripts |
+| --- | --- | --- |
+| Test for enrichment and map terms to a GO slim | `find_enrichment`, `map_to_slim` | `find_enrichment.py`, `map_to_slim.py` |
+| Inspect terms and their hierarchy | `prt_terms`, `wr_hier` | `wr_hier.py` |
+| Group terms and compare GO lists | `wr_sections`, `compare_gos` | — |
+| Draw GO graphs and term lineages | `go_plot`, `plot_go_term` | `go_plot.py`, `plot_go_term.py` |
+| Convert NCBI Gene exports to Python modules | `ncbi_gene_results_to_python` | `ncbi_gene_results_to_python.py` |
+| Query GOlr online | `fetch_associations` | — |
+
+Graphviz renders plots to files without a desktop. The image includes
+`goatools.test_data` and [four resource recipes](src/resource-catalog.json).
+Supply your own production ontologies and annotations or install selected
+snapshots with `goatools-resources`. The helper requires `--allow-network`
+for downloads.
+
+Use fresh output paths and inspect the files even after exit 0. For
+`compare_gos`, use text output because workbook headings can mislabel GO IDs.
 
 ## Installation
 
@@ -14,9 +39,11 @@ New to TAFFISH? [Install TAFFISH](https://github.com/taffish/taffish-docs/blob/m
 
 Container platforms: `linux/amd64`, `linux/arm64`.
 
+Once indexed, install this version with the following commands.
+
 ```sh
 taf update
-taf install goatools 1.6.11-r1
+taf install goatools 1.6.12-r1
 ```
 
 ## Data and Databases
@@ -64,7 +91,10 @@ recipe, resource license, SHA256 inventory and READY receipt. Repeating a comple
 installation verifies the entire existing resource root before skipping the selected member.
 A corrupt sibling is rejected without changing any previously installed data. The helper never replaces an existing member,
 even with `--force`; choose a new root to repair a corrupt installed member.
-`--force` explicitly resets bad/partial download cache only.
+`--force` resets only a bad or partial download cache.
+Use `--dry-run` to inspect a plan without writing files. An actual setup
+attempt can leave a private cache directory and an empty `install.lock`
+even if a missing download is refused and no data are installed.
 Installation uses Linux directory descriptors to pin its resource root, private
 cache and newly created staging directory. If a path is replaced during an
 installation, it fails with a diagnostic and never follows that replacement for
@@ -179,10 +209,13 @@ download policy leaves arbitrary user Python and shell networking unchanged.
 Provide local `go.obo`, one ID per line in `study.txt` and `population.txt`, and a gene-to-GO mapping in `association.txt` with semicolon-separated GO IDs. Use a fresh output path.
 
 ```sh
-taf-goatools-v1.6.11-r1 goatools find_enrichment study.txt population.txt association.txt --annofmt=id2gos --obo=go.obo --outfile=goea.tsv
+taf-goatools-v1.6.12-r1 goatools find_enrichment study.txt population.txt association.txt --annofmt=id2gos --obo=go.obo --outfile=goea.tsv
 ```
 
-Inspect `goea.tsv` for the enrichment results.
+Open the new `goea.tsv` as a tab-separated table. Check the `# GO` IDs,
+`ratio_in_study` and `ratio_in_pop` against the input lists. The
+`p_uncorrected` column gives the raw p-value. Corrected p-values have
+method-specific column names.
 
 ## Usage
 
@@ -211,10 +244,10 @@ taf-goatools goatools find_enrichment '"study set.txt"' population.txt associati
 ### TAFFISH help
 
 ```sh
-taf-goatools-v1.6.11-r1 --help
+taf-goatools-v1.6.12-r1 --help
 ```
 
-See [this release on TAFFISH Hub](https://taffish.github.io/en/apps/goatools/1.6.11-r1/) for the original help and, where available, structured guides, parameters and command previews.
+Once indexed, look up `goatools 1.6.12-r1` on [TAFFISH Hub](https://taffish.github.io/en/browse/) for the original help and available command previews.
 
 ## Inputs and Outputs
 
@@ -272,7 +305,8 @@ of a GO list or the positional file list in `compare_gos`.
   Check the report. With `-f`, allow for an extra file even when using `-o`.
   Its name starts with `hier_`, uses the first starting ID without its
   colon and ends in `.txt` or `_up.txt`. When a small
-  DAG provides the starting set, that first ID can vary.
+  DAG provides the starting set, that first ID can vary. Sibling order can
+  also vary. Compare complete parent paths when checking two reports.
 - `go_plot` trims paths such as `--go_file`, `--obo`, `--gpad`, `--sections`
   and `--outfile`. An empty `--outfile` can cause a `KeyError`. Omitting it
   or passing a value that trims to `go_plot.png` can write a term-derived
@@ -336,10 +370,11 @@ report with section membership and term P-values.
 
 #### Check term selections and plots
 
-- `plot_go_term --description` and `plot_go_term.py --description` can raise
-  `TypeError` when sorting `GOTerm` objects in a multi-term OBO. The command
-  exits 1 before drawing even when `--term` is present. Omit `--description`
-  to plot. For individual descriptions, give `prt_terms` the GO IDs or a
+- `plot_go_term --description` and `plot_go_term.py --description` list
+  the terms on stdout in primary GO ID order. Each term appears once in
+  that list. With `--term`, the selected term also prints separately
+  before drawing. Use `--description` alone when collecting the list.
+  For individual descriptions, give `prt_terms` the GO IDs or a
   positional file containing one ID per line.
 - `prt_terms` ignores the filename supplied by `-i` or `--ifile`. Using only
   that option to select terms can return 0 and print zero IDs. Check the
@@ -376,7 +411,10 @@ commands overwrite outputs without confirmation. Check files even after exit 0.
   both `--disable-draw-parents` and `--disable-draw-children` are used.
   Request `--engine=pygraphviz` and check for the selected term. Both SVG and
   GML contained it in the one-node tests. This also matters to Python callers
-  using the same lineage renderer.
+  using the same lineage renderer. Check edge direction before using GML
+  for analysis. In a three-node lineage, pydot exported directed edges
+  from parent to child. The pygraphviz GML represented the same connections
+  as undirected edges.
 - `wr_sections --xlsx=groups.xlsx` writes text reports but leaves the requested
   workbook absent or unchanged. Use the text files and verify their contents.
   `find_enrichment --outfile=goea.xlsx` writes an enrichment workbook.
@@ -419,7 +457,7 @@ the headings.
 
 ## Technical Details
 
-Release: [v1.6.11-r1](https://github.com/taffish/goatools/tree/v1.6.11-r1) · [Package manifest](https://github.com/taffish/goatools/blob/f9a58154396e525f9fb5a05e19b11d667f9ddf85/taffish.toml) · Image: `ghcr.io/taffish/goatools:1.6.11-r1`
+[Package manifest](taffish.toml) · Package `1.6.12-r1` · Image `ghcr.io/taffish/goatools:1.6.12-r1`
 
 <details>
 <summary>Package overview</summary>
@@ -429,9 +467,9 @@ Release: [v1.6.11-r1](https://github.com/taffish/goatools/tree/v1.6.11-r1) · [P
 Package identity:
 
 - name: `goatools`; command: `taf-goatools`; kind: `tool`
-- version: `1.6.11-r1`; TAFFISH packaging license: Apache-2.0
-- upstream: [GOATOOLS v1.6.11](https://github.com/tanghaibao/goatools/tree/v1.6.11)
-- upstream commit: `0fb2e3c8c872593fb0a40887e07011438951430d`; upstream license: BSD-2-Clause
+- version: `1.6.12-r1`; TAFFISH packaging license: Apache-2.0
+- upstream: [GOATOOLS v1.6.12](https://github.com/tanghaibao/goatools/tree/v1.6.12)
+- upstream commit: `c7f1d878d5b419048ed1e84b0b0d9bb10a869857`; upstream license: BSD-2-Clause
 - native platforms: `linux/amd64`, `linux/arm64`
 
 </details>
@@ -444,16 +482,30 @@ dispatcher and standalone commands, Graphviz, pydot, pygraphviz, NetworkX
 (for GML export), pysolr (for the advertised GOlr command), curl and gzip.
 The Python API and upstream `goatools.test_data` remain available.
 
-This version reads OBO text and OBO Graphs JSON. GOEnrichmentStudy now counts
-each population ID once in Python. Repeated IDs could inflate the denominator
-and change Fisher-test results in 1.6.9. The CLI already reads the population
-into a set. Check for duplicate IDs when comparing historical Python runs.
+This build uses the GOATOOLS 1.6.12 wheel unchanged. Compared with 1.6.11,
+the main changes affect descriptions, annotation selection and relationship
+traversal.
 
-The default engine for `plot_go_term` and `GODag.draw_lineage` is now pydot.
-Upstream forwards the wrapping width itself, so the previous compatibility
-patch has been removed. Use `--engine=pygraphviz` to retain the earlier engine.
-GOATOOLS no longer declares setuptools as a runtime dependency. The image
-still includes it through pysolr. The scoring code comes directly from the wheel.
+- `GODag.write_dag()` sorts the primary GO IDs and prints each term once
+  even if alternate IDs refer to the same term.
+- When a reader loads several namespaces, `get_id2gos("BP")` now limits
+  results to the biological process branch. Use `get_id2gos("all")` to
+  retrieve all loaded branches.
+- With `relationships=True`, `get_go2descendants` and `GoSubDag` include
+  descendants reached through shared branches. Counts can change for
+  analyses that previously missed some of these terms.
+- A `part_of` and `has_part` cycle can make a term its own ancestor or
+  descendant. Relationship depth excludes `has_part`. In the Python API,
+  the four standard relationships (`part_of`, `regulates`,
+  `negatively_regulates`, `positively_regulates`) select only those four
+  when given explicitly. Use an acyclic graph for `elim`. If the selected
+  relationships create a cycle, `elim` raises `ValueError`. Use
+  `go-basic.obo` or omit `has_part` where appropriate.
+
+As in 1.6.11, Python `GOEnrichmentStudy` counts each population ID once.
+Check duplicates when comparing older results. The CLI reads the population
+into a set. `plot_go_term` and `GODag.draw_lineage` default to pydot.
+Use `--engine=pygraphviz` to choose the other CLI renderer.
 
 </details>
 
@@ -476,14 +528,14 @@ point. Its example notebooks and external documentation site are optional.
 <details>
 <summary>Installation notes and alternatives</summary>
 
-Install this release from TAFFISH Hub:
+Once indexed, install this release from TAFFISH Hub:
 
 ```sh
-taf install goatools 1.6.11-r1
+taf install goatools 1.6.12-r1
 ```
 
 For local candidate testing, run `taf build` in this repository and use
-`target/taf-goatools-v1.6.11-r1` with the matching locally built image.
+`target/taf-goatools-v1.6.12-r1` with the matching locally built image.
 The results below refer to the local candidate.
 
 </details>
@@ -492,69 +544,57 @@ The results below refer to the local candidate.
 <summary>Build, Image Size and Reproducibility</summary>
 
 The official wheel, source distribution and explicit optional packages
-have fixed URLs and SHA-256 digests. The complete [PyPI source distribution](https://files.pythonhosted.org/packages/a9/c6/5d274029ad5e5b628f4651d12f8215c1e71ebd96b393422a2ea5effdf9f3/goatools-1.6.11.tar.gz)
-has SHA-256 `ce567571f21fb883e22b4e6bccc55f1203c05ed64aa2361d41f40aa6c077b706`.
-The build verifies it and keeps a separate source subset without the newly
-included top-level `data/` and `tests/` fixtures. All other files retain their
+have fixed URLs and SHA-256 digests. The complete [PyPI source distribution](https://files.pythonhosted.org/packages/1f/75/ea78f575339c9bc6a5e8a398aaa95d9c62b8fffd2be0ced507e49d72d025/goatools-1.6.12.tar.gz)
+has SHA-256 `624dd5896aba716636344b8093a65071f7b15e2f96ffbfe81dbe0b2e8332d70f`.
+The build verifies it and keeps a separate source subset without the
+top-level `data/` and `tests/` fixtures. All other files retain their
 original contents. The image carries the archive
-`/opt/goatools/share/sources/goatools-1.6.11-source-subset.tar.gz` and its
+`/opt/goatools/share/sources/goatools-1.6.12-source-subset.tar.gz` and its
 own digest in the adjacent `GOATOOLS-SHA256SUMS`. Original URLs and the two
 distinct source digests are recorded in `/opt/goatools/share/provenance/source.txt`.
-Both native builds retained 200 of the 448 regular source files. The excluded
-fixtures comprised 41 files under `data/` and 207 under `tests/`. The source
-subset has SHA-256 `69ff3304788b3e9847a1933b53d32b67926a26732ce4154655ecb77053b6e343`.
-The [installed wheel](https://files.pythonhosted.org/packages/e4/4c/4401fe0493af20a3568a868c3d01f674637439a6e876fc124b88472cdd5b/goatools-1.6.11-py3-none-any.whl)
-has SHA-256 `d94cd7e22e4d72f48d6d38406f3cc62764d79c2e5e3084e7ca36b7850b90e9ec`.
+Both native builds retained 200 of the 451 regular source files. The excluded
+fixtures comprised 41 files under `data/` and 210 under `tests/`. The source
+subset has SHA-256 `9aebb6a608fdd5e6914f4444f03f6feb0257ee580fd88344a5388bed7bea0ac5`.
+The [installed wheel](https://files.pythonhosted.org/packages/d3/24/a4a63f61b220347ef5b4a6ee8b005f0a0d1f0d0900942acde14e3e1d7731/goatools-1.6.12-py3-none-any.whl)
+has SHA-256 `d339d3ffbcbffee78e4bdcdead262ad0bf775e96ef03dc34d2ee896f6094c117`.
 All 163 files under its `goatools/` package match the installed files,
 including `goatools.test_data`.
 
 The base is pinned to a multi-platform digest. Transitive PyPI and Bookworm APT
-resolution can still change; inventories are receipts, not full input locks.
-Risk-point Dockerfile comments explain recovery: never bypass an integrity check
+resolution can still change. The inventories describe the tested builds.
+The Dockerfile documents recovery steps. Never bypass an integrity check
 or substitute new bytes under an old release. Future upstream retention is not
 guaranteed by a successful current build.
 
 The application venv removes generic dependency tests, venv pip/wheel, static
 archives and bytecode, but preserves runtime imports, upstream example data, licenses,
 source archives and inventories under `/opt/goatools/share`.
-Build-time checks use identity, imports, executable presence and library linkage; actual numerical enrichment, CLI formatting and rendering are post-build checks on both architectures.
-The uncompressed Docker images measured 571,741,740 bytes on amd64 and
-602,825,236 bytes on arm64. The amd64 Apptainer SIF measured 177,905,664 bytes.
+Build-time checks cover identity, imports, executable presence and library linkage.
+Both native builds also passed post-build tests of numerical enrichment, CLI
+formatting and rendering.
+The uncompressed Docker images measured 576,056,809 bytes on amd64 and
+608,858,041 bytes on arm64. The amd64 Apptainer SIF measured 178,487,296 bytes.
 
 Scientific Python, upstream example data, source archives and license/provenance
 material are retained. The image contains no build compiler or temporary build
-tree; the remaining major dependencies support the advertised APIs.
+tree. The remaining major dependencies support the advertised APIs.
 
 </details>
 
 <details>
 <summary>Testing and Boundaries</summary>
 
-Local checks used small synthetic inputs. The original development and
-independent checks grouped tasks differently.
+The local development checks used small synthetic inputs. Fifteen of 16
+planned workflows produced the expected results. The exception was
+`compare_gos`: both ordinary and verbose workbooks put GO IDs under the
+wrong headings for distinct input names. The text reports matched the
+membership of all input lists. The same defect appeared when running the
+wheel directly without the download guard. Use text output for comparisons.
 
-- **Development** now passes 15 of 16 planned positive tasks. The original
-  16 of 16 check found GO IDs in the `compare_gos` workbook but missed the
-  incorrect headings. This comparison task fails the column check, although
-  the text and membership marks matched the inputs. Three additional
-  output variants failed their checks (an isolated term with pydot, both
-  drawing directions disabled with pydot, and `wr_sections --xlsx`). Two
-  missing-input checks also failed (the sole TSV missing and one of two TSVs
-  missing in `ncbi_gene_results_to_python`). Each of these five cases exited 0.
-- **Earlier independent review** recorded 13 of 14 tasks. A check of the
-  archived workbooks overturned that review's `compare_gos` workbook result.
-  The earlier total is historical. The review counted both edgeless plots
-  as one failed task and checked GOlr arguments and offline errors only.
-- **Follow-up checks** covered the correction and detail options, term
-  selection, descriptions, section grouping, empty GPAD input and truncation
-  when all inputs to a merged conversion were missing. Further checks on
-  amd64 Docker covered path trimming, file collisions, missing values,
-  argument splitting and early help exits. These additional cases are
-  outside both original counts. The ordinary and verbose `compare_gos`
-  exports were checked against the inputs on amd64 Docker. Comparisons with
-  the same wheel running without the download guard reproduced the listed
-  upstream issues. The separate missing-slim check confirmed the package's
-  download guard.
+The 16 workflows include the resource installer and three checks of changes
+in 1.6.12. Error handling, edge cases and additional output variants are
+reported separately above. A successful process exit alone does not verify
+that a requested output exists or contains the intended data.
 
 | Native build | Backends checked | Offline checks |
 | --- | --- | --- |
@@ -575,7 +615,9 @@ verified resources. Setup writes to the resource root and its sibling cache.
 
 A separate HTTPS test installed the 2026-08-05 generic slim from the catalog and verified
 its 125,864 bytes by SHA-256. The other catalog entries were checked in the
-plan and offline validation paths. Production downloads for those entries,
+plan and offline validation paths. A loopback server supplied synthetic GOlr
+responses for a small successful query, an empty result and the row limit.
+Production downloads for the three other entries,
 live GOlr results and scientific validity were outside these checks.
 
 </details>
@@ -586,14 +628,14 @@ TAFFISH packaging: `Apache-2.0`.
 
 Upstream license information: BSD-2-Clause.
 
-TAFFISH packaging: Apache-2.0. GOATOOLS: BSD-2-Clause. Explicit optional packages,
+Explicit optional packages,
 Graphviz and their bundled components retain upstream licenses. The source subset, dependency archives,
 licenses and package inventories are retained in the image.
 
 Klopfenstein DV et al. GOATOOLS: A Python library for Gene Ontology analyses.
 Scientific Reports. 2018;8:10872. https://doi.org/10.1038/s41598-018-28948-z
 
-Upstream manual: https://github.com/tanghaibao/goatools/blob/v1.6.11/README.md
+Upstream manual: https://github.com/tanghaibao/goatools/blob/v1.6.12/README.md
 
 ### Citing TAFFISH
 

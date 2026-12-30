@@ -3,14 +3,14 @@
 FROM python:3.12-slim-bookworm@sha256:34386ef0cb081344d7ec1c103ba398e6e9f64e9ab3a1509accc92a4e24a07258 AS builder
 
 ARG TARGETARCH
-ARG GOATOOLS_VERSION=1.6.11
-ARG GOATOOLS_COMMIT=0fb2e3c8c872593fb0a40887e07011438951430d
+ARG GOATOOLS_VERSION=1.6.12
+ARG GOATOOLS_COMMIT=c7f1d878d5b419048ed1e84b0b0d9bb10a869857
 # Official artifacts are hash-checked; a 404 is not permission to change a hash.
 # Recover identical verified bytes or review a successor and rerun the full suite.
-ARG GOATOOLS_WHEEL_URL=https://files.pythonhosted.org/packages/e4/4c/4401fe0493af20a3568a868c3d01f674637439a6e876fc124b88472cdd5b/goatools-1.6.11-py3-none-any.whl
-ARG GOATOOLS_WHEEL_SHA256=d94cd7e22e4d72f48d6d38406f3cc62764d79c2e5e3084e7ca36b7850b90e9ec
-ARG GOATOOLS_SDIST_URL=https://files.pythonhosted.org/packages/a9/c6/5d274029ad5e5b628f4651d12f8215c1e71ebd96b393422a2ea5effdf9f3/goatools-1.6.11.tar.gz
-ARG GOATOOLS_SDIST_SHA256=ce567571f21fb883e22b4e6bccc55f1203c05ed64aa2361d41f40aa6c077b706
+ARG GOATOOLS_WHEEL_URL=https://files.pythonhosted.org/packages/d3/24/a4a63f61b220347ef5b4a6ee8b005f0a0d1f0d0900942acde14e3e1d7731/goatools-1.6.12-py3-none-any.whl
+ARG GOATOOLS_WHEEL_SHA256=d339d3ffbcbffee78e4bdcdead262ad0bf775e96ef03dc34d2ee896f6094c117
+ARG GOATOOLS_SDIST_URL=https://files.pythonhosted.org/packages/1f/75/ea78f575339c9bc6a5e8a398aaa95d9c62b8fffd2be0ced507e49d72d025/goatools-1.6.12.tar.gz
+ARG GOATOOLS_SDIST_SHA256=624dd5896aba716636344b8093a65071f7b15e2f96ffbfe81dbe0b2e8332d70f
 ARG PYSOLR_VERSION=3.11.0
 ARG PYSOLR_SDIST_URL=https://files.pythonhosted.org/packages/0d/2a/b6c793a17e173524ccc7a90cdd8ebb65264f6ebcdb1942eba2478ec3a85e/pysolr-3.11.0.tar.gz
 ARG PYSOLR_SDIST_SHA256=bbd0e7467835316880f994b55386c9bc3c146733c17d85a3fed317755976c40a
@@ -52,7 +52,7 @@ RUN set -eux; \
 
 WORKDIR /tmp/goatools-build
 
-# Retain the GOATOOLS source subset without the new top-level data/ and tests/
+# Retain the GOATOOLS source subset without the top-level data/ and tests/
 # fixtures. Only the original sdist at its recorded URL matches the sdist hash.
 # Transitive PyPI requirements are resolved at build time and can drift. The fixed
 # top-level URLs do not lock that graph. Inspect pip freeze and revalidate changes.
@@ -207,7 +207,7 @@ RUN set -eux; \
 
 FROM python:3.12-slim-bookworm@sha256:34386ef0cb081344d7ec1c103ba398e6e9f64e9ab3a1509accc92a4e24a07258 AS runtime
 
-ARG GOATOOLS_VERSION=1.6.11
+ARG GOATOOLS_VERSION=1.6.12
 ARG NETWORKX_VERSION=3.6.1
 ARG PYSOLR_VERSION=3.11.0
 ARG PYGRAPHVIZ_VERSION=2.0
@@ -267,7 +267,7 @@ COPY docker/taffish_goatools_policy.py docker/taffish_goatools_policy.pth /opt/g
 FROM runtime AS final
 
 # Redeclare the build argument for builders that do not inherit stage ARG values.
-ARG GOATOOLS_VERSION=1.6.11
+ARG GOATOOLS_VERSION=1.6.12
 
 RUN set -eux; \
     chmod 0755 /opt/goatools/share/testdata/goatools-smoke.sh /usr/local/bin/goatools-resources; \

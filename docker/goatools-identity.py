@@ -3,7 +3,7 @@ import importlib.metadata
 import subprocess
 import sys
 
-EXPECTED = "1.6.11"
+EXPECTED = "1.6.12"
 
 
 def check(result):

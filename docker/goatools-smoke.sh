@@ -114,8 +114,8 @@ import statsmodels
 import xlsxwriter
 from goatools.base import nopen
 
-assert goatools.__version__ == "1.6.11"
-assert md.version("goatools") == "1.6.11"
+assert goatools.__version__ == "1.6.12"
+assert md.version("goatools") == "1.6.12"
 assert md.version("networkx") == "3.6.1"
 assert md.version("pysolr") == "3.11.0"
 assert md.version("pygraphviz") == "2.0"
@@ -190,6 +190,14 @@ run_slim() {
 run_graphics() {
   tmp="$(mktemp -d "${TMPDIR:-/tmp}/taf-goatools-graphics.XXXXXX")"
   make_fixture "${tmp}"
+
+  goatools plot_go_term "${tmp}/go.obo" --description > "${tmp}/descriptions.txt"
+  python - "${tmp}/descriptions.txt" <<'PY'
+import sys
+with open(sys.argv[1]) as stream:
+    ids = [line.split()[0] for line in stream if line.startswith("GO:")]
+assert ids == ["GO:0000001", "GO:0000002", "GO:0008150"], ids
+PY
 
   goatools plot_go_term "${tmp}/go.obo" --term=GO:0000001 \
     --wrap-width=7 --output="${tmp}/default.svg"
