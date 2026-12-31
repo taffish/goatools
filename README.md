@@ -4,7 +4,7 @@ GOATOOLS tests gene sets for Gene Ontology enrichment and visualizes relationshi
 
 > If you use TAFFISH in your research, please [cite the TAFFISH paper](https://doi.org/10.1093/bioinformatics/btag825).
 
-**TAFFISH Tool** · `goatools` · `1.6.12-r1` · [Upstream](https://github.com/tanghaibao/goatools) · [TAFFISH Hub](https://taffish.github.io/en/browse/)
+**TAFFISH Tool** · `goatools` · `1.6.12-r1` · [Upstream](https://github.com/tanghaibao/goatools) · [TAFFISH Hub](https://taffish.github.io/en/apps/goatools/1.6.12-r1/)
 
 **[Installation](#installation) · [Data and Databases](#data-and-databases) · [Quick Start](#quick-start) · [Usage](#usage) · [Inputs and Outputs](#inputs-and-outputs) · [Technical Details](#technical-details) · [Citation](#license-and-citation)**
 
@@ -39,7 +39,7 @@ New to TAFFISH? [Install TAFFISH](https://github.com/taffish/taffish-docs/blob/m
 
 Container platforms: `linux/amd64`, `linux/arm64`.
 
-Once indexed, install this version with the following commands.
+Install this version with the following commands.
 
 ```sh
 taf update
@@ -247,7 +247,7 @@ taf-goatools goatools find_enrichment '"study set.txt"' population.txt associati
 taf-goatools-v1.6.12-r1 --help
 ```
 
-Once indexed, look up `goatools 1.6.12-r1` on [TAFFISH Hub](https://taffish.github.io/en/browse/) for the original help and available command previews.
+See this release on [TAFFISH Hub](https://taffish.github.io/en/apps/goatools/1.6.12-r1/) for the original help and available command previews.
 
 ## Inputs and Outputs
 
@@ -528,7 +528,7 @@ point. Its example notebooks and external documentation site are optional.
 <details>
 <summary>Installation notes and alternatives</summary>
 
-Once indexed, install this release from TAFFISH Hub:
+Install this release from TAFFISH Hub.
 
 ```sh
 taf install goatools 1.6.12-r1
