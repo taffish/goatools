@@ -1,7 +1,7 @@
 [package]
 name = "goatools"
 kind = "tool"
-version = "1.6.12"
+version = "1.6.13"
 release = 1
 license = "Apache-2.0"
 main = "src/main.taf"
@@ -17,7 +17,7 @@ pipe = true
 command_mode = true
 
 [container]
-image = "ghcr.io/taffish/goatools:1.6.12-r1"
+image = "ghcr.io/taffish/goatools:1.6.13-r1"
 dockerfile = "docker/Dockerfile"
 build_platforms = "linux/amd64,linux/arm64"
 
@@ -25,18 +25,18 @@ build_platforms = "linux/amd64,linux/arm64"
 domain = "bio"
 categories = ["functional-genomics", "gene-ontology", "enrichment-analysis", "bioinformatics-utilities"]
 keywords = ["GOATOOLS", "Gene Ontology", "GO enrichment", "GOEA", "GO DAG", "GO slim", "GAF", "GPAD", "gene2go", "Cytoscape", "NetworkX", "pydot", "pygraphviz"]
-description = "GOATOOLS 1.6.12 command-line and Python runtime for Gene Ontology enrichment, ontology DAG analysis, GO slim mapping, annotation parsing, reporting, and Graphviz visualization."
+description = "GOATOOLS 1.6.13 command-line and Python runtime for Gene Ontology enrichment, ontology DAG analysis, GO slim mapping, annotation parsing, reporting, and Graphviz visualization."
 
 [upstream]
 name = "GOATOOLS"
 type = "github"
 repo = "tanghaibao/goatools"
 homepage = "https://github.com/tanghaibao/goatools"
-manual = "https://github.com/tanghaibao/goatools/blob/v1.6.12/README.md"
-release_url = "https://github.com/tanghaibao/goatools/tree/v1.6.12"
-downloads = "https://files.pythonhosted.org/packages/1f/75/ea78f575339c9bc6a5e8a398aaa95d9c62b8fffd2be0ced507e49d72d025/goatools-1.6.12.tar.gz"
-version = "1.6.12"
-commit = "c7f1d878d5b419048ed1e84b0b0d9bb10a869857"
+manual = "https://github.com/tanghaibao/goatools/blob/v1.6.13/README.md"
+release_url = "https://github.com/tanghaibao/goatools/tree/v1.6.13"
+downloads = "https://files.pythonhosted.org/packages/5f/eb/9cfd16b703ed2bb22c6f8db6bc18406f4cc8543b8a7d50f8294aacecddbd/goatools-1.6.13.tar.gz"
+version = "1.6.13"
+commit = "f0e98862b92340fa69c02a3b548944c7248908e2"
 license = "BSD-2-Clause"
 description = "Python library and command-line toolkit for Gene Ontology enrichment, ontology traversal, annotation processing, GO slim mapping, and visualization."
 citation = "Klopfenstein DV et al. GOATOOLS: A Python library for Gene Ontology analyses. Scientific Reports. 2018;8:10872."

@@ -1,69 +1,69 @@
-goatools 1.6.12-r1    Enrichment, GO slim mapping, ontology traversal and plots
-
-Start here
+goatools 1.6.13-r1    Enrichment, GO slim mapping, ontology traversal and plots
   taf-goatools --help     Wrapper guide. --version gives its version, --compile the shell.
   taf-goatools -- --help  Native commands. Use -- --version for GOATOOLS.
-  taf-goatools goatools help find_enrichment
   Include "goatools" before a subcommand. A bare word can select an executable.
-
-Protect inputs and check new files
-  Run in a fresh writable directory. Keep inputs separate from all outputs.
-  wr_hier, go_plot, compare_gos, wr_sections and prt_terms (also wr_hier.py and
-  go_plot.py) strip outer whitespace from single strings. Padded names can
-  redirect reads or overwrite inputs on exit 0. Check wr_hier -f reports, default
-  go_plot PNGs and the *_desc.txt beside a compare_gos workbook. Trust only known
-  sections and modules. Use ./sections.txt to avoid importing code by name.
+Protect inputs and check all files even after failure
+  Use copies in a fresh writable directory. Keep originals elsewhere. Reserve
+  distinct unused paths for all outputs. Warnings also apply to matching .py scripts.
+  wr_hier, go_plot, compare_gos, wr_sections and prt_terms trim single strings.
+  Padded names can redirect reads or overwrite inputs on exit 0. Check wr_hier -f
+  reports, default go_plot PNGs and *_desc.txt beside a compare_gos workbook.
+  Trust only known sections and modules. Use ./sections.txt to avoid imports.
   Empty strings can drop inputs or options. Spaces alone become empty. Avoid both.
   Empty go_plot --outfile can fail. Empty wr_sections --txt can fail after writing text and Python.
-  These seven split dash-led words containing whitespace. Pass quoted values separately.
+  These commands split dash-led words containing whitespace. Pass quoted values separately.
   Even as a value, a separate -h or --help prints help and exits 0 with stale files.
   Use --title=--help for a literal title. Prefix local filenames with ./
-  find_enrichment and find_enrichment.py also exit 0 with help and stale files
-  for a separate --ev_help or --ev_help_short value. Use ./--ev_help for a file.
   wr_sections --xlsx can exit 0 with no workbook or a stale one. Use its text.
   compare_gos --xlsx can exit 0 with GO IDs under wrong headings, with or without
   --verbose, when all input names differ after dropping paths and final extensions.
   Use --ofile=comp.txt. Check GO IDs and X/. marks against the input lists in order.
-  ncbi_gene_results_to_python can exit 0 with no module or a stale one if its
-  sole input is missing. With multiple inputs and -o, a partial set can replace
-  the module on exit 0. If all are missing, it can truncate the file and exit 1.
-  Check each input is readable, use a new output path and verify all GeneIDs.
+  ncbi_gene_results_to_python and its .py script can read filenames as options. Use copies. Prefix names with ./ or use absolute paths.
+  Check the actual arguments. A standalone -- ends options. Later -o, --outfile, their values or --help can be input names.
+  A new target may go unwritten. Any active -o (even an earlier one) or derived name can overwrite inputs or old modules on exit 0.
+  Without an active -o it writes one .py per table in the working directory, stripping paths and final extensions.
+  Repeated stems yield genes.py, genes1.py, etc. A missing sole input can leave no module or a stale one on exit 0.
+  Missing merge inputs can leave a subset (exit 0) or truncate the module to a header if all are missing (exit 1). Check inputs, files written and GeneIDs.
 
 Local enrichment
-  Use a local go.obo and matching study.txt and population.txt with one ID per
-  line. Each association.txt row has the form "gene1 GO:0000001;GO:0000002".
+  Use matching go.obo, study.txt and population.txt (one ID per line in both lists).
+  Each association.txt row has the form "gene1 GO:0000001;GO:0000002".
   taf-goatools goatools find_enrichment study.txt population.txt association.txt --annofmt=id2gos --obo=go.obo --outfile=goea.tsv
+  find_enrichment writes comma-separated --outfile paths in order. A later failure
+  can exit 1 after overwriting an input. No rollback. Check every path before use.
+  A separate --ev_help or --ev_help_short value can print help and exit 0 with
+  stale files. Use ./--ev_help for a file. Supply exact custom id2gos terms via --obo.
   Use --outfile=goea.xlsx for a workbook or --obo=go-basic.json for a JSON DAG.
-  The default is classic. For --algorithm=elim use an acyclic graph such as
-  go-basic.obo. In Python, omit has_part if it creates a cycle. Check duplicate IDs.
+  The default is classic. For --algorithm=elim use an acyclic graph like go-basic.obo.
+  In Python, omit has_part if it creates a cycle. Check duplicate IDs.
   For either method below alone, --method rejects underscores and needs the matching filter.
     --method holm-sidak --pval_field holm_sidak
     --method simes-hochberg --pval_field simes_hochberg
-  find_enrichment --outfile_detail can exit 0 with no file or a stale one.
-  Avoid this option. Grouped --outfile tables lack the per-gene detail report.
-  Preserve inner quotes in arguments with spaces.
+  Avoid --outfile_detail (exit 0 with no file or a stale one). Grouped --outfile
+  tables lack per-gene detail. Preserve inner quotes in arguments with spaces.
   taf-goatools goatools find_enrichment '"study set.txt"' population.txt association.txt --annofmt=id2gos --obo=go.obo --outfile='"result table.tsv"'
 
 GO slim and graphics
   taf-goatools goatools map_to_slim go.obo slim.obo --term=GO:0000001
   taf-goatools goatools plot_go_term go.obo --term=GO:0000001 --wrap-width=12 --output=lineage.svg
-  Select a term present in your DAG. Inspect stdout for slim ancestors.
-  plot_go_term defaults to pydot. Add --gml for a graph to open in Cytoscape.
-  An isolated term or both directions disabled can give a blank image and zero
-  GML nodes even on exit 0. Use --engine=pygraphviz and check the selected node.
-  plot_go_term --description lists each term once in GO ID order.
-  Add --term to print the query term again and draw its lineage.
-  prt_terms ignores -i and --ifile and can exit 0 showing 0 IDs. Pass GO IDs
-  or a file with one ID per line to print descriptions.
+  Choose a term in your DAG. Check stdout for slim ancestors. plot_go_term writes
+  GO_lineage.pdf by default. With --gml it also replaces the image suffix with
+  .gml for a Cytoscape graph. Either file can overwrite the OBO input on exit 0.
+  Choose --output so both paths are free. With pydot (default), an isolated term
+  or both directions disabled can give a blank image and zero GML nodes on exit 0.
+  Use --engine=pygraphviz and check the node. --description lists terms once in
+  GO ID order. Add --term to print the query term again and draw its lineage.
+  prt_terms ignores -i and --ifile (exit 0 with 0 IDs). Pass IDs or a file with one ID per line.
   taf-goatools goatools prt_terms terms.txt --obo go.obo
-  go_plot -S can exit 0 without grouping. Use --sections ./sections.txt with a
+  go_plot -S can exit 0 ungrouped. Use --sections ./sections.txt with a local
   goslim_generic.obo in the working directory. Check that sections were read.
-  go_plot --gpad - reads stdin even if the dash has surrounding whitespace.
-  Empty stdin can still yield a plot and exit 0 with 0 annotations. Pipe GPAD
-  or use a path such as ./data.gpad and check the reported annotation count.
+  go_plot --gpad - reads stdin even with spaces around the dash. Empty stdin can
+  yield a plot and exit 0 with 0 annotations. Pipe GPAD or use ./data.gpad and verify the count.
 
 Prepare shared resources
-  Supply files or install dated data first. fetch_associations queries GOlr online.
+  fetch_associations queries GOlr online. Tested on loopback only. A row missing
+  bioentity_label can truncate old -o output, leave partial data and exit 1. Zero
+  or exactly --max_rows rows fail before writing. Verify new files. Discard failures.
   Members include go-2026-08-05-basic (OBO), go-2026-08-05-basic-json (JSON),
   go-2026-08-05-slim-generic and go-2026-08-05-yeast-gaf.
   mkdir -p "$HOME/.local/share/taffish/databases" && cd "$HOME/.local/share/taffish/databases"

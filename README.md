@@ -4,13 +4,13 @@ GOATOOLS tests gene sets for Gene Ontology enrichment and visualizes relationshi
 
 > If you use TAFFISH in your research, please [cite the TAFFISH paper](https://doi.org/10.1093/bioinformatics/btag825).
 
-**TAFFISH Tool** · `goatools` · `1.6.12-r1` · [Upstream](https://github.com/tanghaibao/goatools) · [TAFFISH Hub](https://taffish.github.io/en/apps/goatools/1.6.12-r1/)
+**TAFFISH Tool** · `goatools` · `1.6.13-r1` · [Upstream](https://github.com/tanghaibao/goatools) · [TAFFISH Hub](https://taffish.github.io/en/browse/)
 
 **[Installation](#installation) · [Data and Databases](#data-and-databases) · [Quick Start](#quick-start) · [Usage](#usage) · [Inputs and Outputs](#inputs-and-outputs) · [Technical Details](#technical-details) · [Citation](#license-and-citation)**
 
 ## What's Included
 
-GOATOOLS 1.6.12 provides ten Gene Ontology (GO) subcommands and a Python API.
+GOATOOLS 1.6.13 provides ten Gene Ontology (GO) subcommands and a Python API.
 Put the subcommand after `taf-goatools goatools`. To run a standalone script
 or use the bundled Python 3.12 interpreter, put the script name or `python`
 directly after `taf-goatools`.
@@ -30,7 +30,9 @@ Supply your own production ontologies and annotations or install selected
 snapshots with `goatools-resources`. The helper requires `--allow-network`
 for downloads.
 
-Use fresh output paths and inspect the files even after exit 0. For
+Keep originals outside the working directory. Check every output path,
+including names the program generates. A command can overwrite an input
+and still exit 0. Inspect all files from the run. For
 `compare_gos`, use text output because workbook headings can mislabel GO IDs.
 
 ## Installation
@@ -39,11 +41,11 @@ New to TAFFISH? [Install TAFFISH](https://github.com/taffish/taffish-docs/blob/m
 
 Container platforms: `linux/amd64`, `linux/arm64`.
 
-Install this version with the following commands.
+Once indexed, install this version with the following commands.
 
 ```sh
 taf update
-taf install goatools 1.6.12-r1
+taf install goatools 1.6.13-r1
 ```
 
 ## Data and Databases
@@ -209,7 +211,7 @@ download policy leaves arbitrary user Python and shell networking unchanged.
 Provide local `go.obo`, one ID per line in `study.txt` and `population.txt`, and a gene-to-GO mapping in `association.txt` with semicolon-separated GO IDs. Use a fresh output path.
 
 ```sh
-taf-goatools-v1.6.12-r1 goatools find_enrichment study.txt population.txt association.txt --annofmt=id2gos --obo=go.obo --outfile=goea.tsv
+taf-goatools-v1.6.13-r1 goatools find_enrichment study.txt population.txt association.txt --annofmt=id2gos --obo=go.obo --outfile=goea.tsv
 ```
 
 Open the new `goea.tsv` as a tab-separated table. Check the `# GO` IDs,
@@ -244,10 +246,10 @@ taf-goatools goatools find_enrichment '"study set.txt"' population.txt associati
 ### TAFFISH help
 
 ```sh
-taf-goatools-v1.6.12-r1 --help
+taf-goatools-v1.6.13-r1 --help
 ```
 
-See this release on [TAFFISH Hub](https://taffish.github.io/en/apps/goatools/1.6.12-r1/) for the original help and available command previews.
+Once indexed, look up `goatools 1.6.13-r1` on [TAFFISH Hub](https://taffish.github.io/en/browse/) for the original help and available command previews.
 
 ## Inputs and Outputs
 
@@ -288,6 +290,47 @@ Start in a fresh writable directory. Use copies of your inputs, keep the
 originals elsewhere and choose separate, unused output names. Check all the
 files written by this run, even when it fails. A zero exit status can also
 leave an older file untouched.
+
+Before running a command, check the paths below against each other, your
+inputs and earlier results. These rules also apply to the standalone scripts
+`plot_go_term.py`, `ncbi_gene_results_to_python.py` and `find_enrichment.py`.
+
+- `plot_go_term --term` writes `GO_lineage.pdf` unless you set `--output`.
+  With `--gml`, it also writes a graph beside the image by replacing the last
+  extension with `.gml`. For example, `--output data.svg --gml` writes both
+  `data.svg` and `data.gml`. Either the image or the graph can replace the OBO
+  input and still return 0. Choose an image name that leaves both paths free.
+- When neither `-o` nor `--outfile` takes effect, `ncbi_gene_results_to_python`
+  writes a module for each existing input in the current working directory.
+  It drops the directory and last extension from the input name. Repeated
+  stems produce names such as `genes.py`, `genes1.py` and `genes2.py` in input
+  order. The numbering does not protect old files. A table named `genes.py`
+  can be replaced by its own module on exit 0. An explicit `-o` can also
+  overwrite an input.
+  With multiple inputs, the output option merges the tables into one module.
+  Check every input before merging.
+
+  Check the arguments the converter actually receives. A filename such as
+  `--outfile` can select the next word as the output path. A standalone `--`
+  ends option parsing. The converter can then treat `-o`, `--outfile`, their
+  values and even `--help` as input filenames. The new path you entered may
+  go unwritten while the converter uses an earlier output option or derives
+  a name for each table. Either can overwrite an input and still exit 0.
+  Work on copies. Give local files that look like options or `--` a `./`
+  prefix (for example, `./--outfile` or `./--`) or use absolute paths.
+  Quoting alone does not change how the converter reads these names.
+  Reserve distinct unused paths for all modules and verify every file written.
+- `find_enrichment` writes the comma-separated paths in one `--outfile` value
+  from left to right. If a later directory is missing, the command can exit 1
+  after replacing the study file with the first report. It does not roll back
+  earlier writes. Check that every parent directory exists and is writable.
+  Use distinct new paths and verify each report before keeping the set.
+- `fetch_associations -o` rejects empty results or a returned row count equal
+  to `--max_rows` before opening the file. Once writing starts, the old file
+  is truncated. When the second row lacked `bioentity_label`, the command
+  exited 1 and left only the first output row. Use a fresh path, discard
+  failed output and verify the rows before replacing a previous file.
+  These checks used a synthetic loopback service. Live GOlr was not tested.
 
 Five native commands share an argument parser. The same rules apply to
 `wr_hier.py` and `go_plot.py`. After reading the command line, the parser
@@ -457,7 +500,7 @@ the headings.
 
 ## Technical Details
 
-[Package manifest](taffish.toml) · Package `1.6.12-r1` · Image `ghcr.io/taffish/goatools:1.6.12-r1`
+[Package manifest](taffish.toml) · Local candidate `1.6.13-r1` · Target image `ghcr.io/taffish/goatools:1.6.13-r1`
 
 <details>
 <summary>Package overview</summary>
@@ -467,9 +510,9 @@ the headings.
 Package identity:
 
 - name: `goatools`; command: `taf-goatools`; kind: `tool`
-- version: `1.6.12-r1`; TAFFISH packaging license: Apache-2.0
-- upstream: [GOATOOLS v1.6.12](https://github.com/tanghaibao/goatools/tree/v1.6.12)
-- upstream commit: `c7f1d878d5b419048ed1e84b0b0d9bb10a869857`; upstream license: BSD-2-Clause
+- version: `1.6.13-r1`; TAFFISH packaging license: Apache-2.0
+- upstream: [GOATOOLS v1.6.13](https://github.com/tanghaibao/goatools/tree/v1.6.13)
+- upstream commit: `f0e98862b92340fa69c02a3b548944c7248908e2`; upstream license: BSD-2-Clause
 - native platforms: `linux/amd64`, `linux/arm64`
 
 </details>
@@ -482,9 +525,20 @@ dispatcher and standalone commands, Graphviz, pydot, pygraphviz, NetworkX
 (for GML export), pysolr (for the advertised GOlr command), curl and gzip.
 The Python API and upstream `goatools.test_data` remain available.
 
-This build uses the GOATOOLS 1.6.12 wheel unchanged. Compared with 1.6.11,
-the main changes affect descriptions, annotation selection and relationship
-traversal.
+This build uses the GOATOOLS 1.6.13 wheel unchanged. Two changes since
+1.6.12 can affect which annotations enter an analysis.
+
+- For id2gos input, supply the matching ontology with `--obo`. GOATOOLS
+  accepts custom identifiers found in that ontology. Without a loaded
+  ontology, the Python reader accepts a prefix of letters followed by a
+  colon and seven digits. A well-formed ID missing from a loaded ontology
+  is skipped. Check the reported annotation counts and warnings.
+- In the Python API, `keep_ND=True` now retains ND annotations when you
+  filter evidence codes with `ev_include` or `ev_exclude`, unless the
+  exclusion covers ND. The default still drops ND. The command line
+  offers `--ev_inc` and `--ev_exc` without a `keep_ND` switch.
+
+The graph and reader behavior introduced in 1.6.12 continues.
 
 - `GODag.write_dag()` sorts the primary GO IDs and prints each term once
   even if alternate IDs refer to the same term.
@@ -528,14 +582,14 @@ point. Its example notebooks and external documentation site are optional.
 <details>
 <summary>Installation notes and alternatives</summary>
 
-Install this release from TAFFISH Hub.
+Once indexed, install this release from TAFFISH Hub.
 
 ```sh
-taf install goatools 1.6.12-r1
+taf install goatools 1.6.13-r1
 ```
 
 For local candidate testing, run `taf build` in this repository and use
-`target/taf-goatools-v1.6.12-r1` with the matching locally built image.
+`target/taf-goatools-v1.6.13-r1` with the matching locally built image.
 The results below refer to the local candidate.
 
 </details>
@@ -544,19 +598,19 @@ The results below refer to the local candidate.
 <summary>Build, Image Size and Reproducibility</summary>
 
 The official wheel, source distribution and explicit optional packages
-have fixed URLs and SHA-256 digests. The complete [PyPI source distribution](https://files.pythonhosted.org/packages/1f/75/ea78f575339c9bc6a5e8a398aaa95d9c62b8fffd2be0ced507e49d72d025/goatools-1.6.12.tar.gz)
-has SHA-256 `624dd5896aba716636344b8093a65071f7b15e2f96ffbfe81dbe0b2e8332d70f`.
+have fixed URLs and SHA-256 digests. The complete [PyPI source distribution](https://files.pythonhosted.org/packages/5f/eb/9cfd16b703ed2bb22c6f8db6bc18406f4cc8543b8a7d50f8294aacecddbd/goatools-1.6.13.tar.gz)
+has SHA-256 `470dd58444e97843ad3bbbdce78776ca0090a72ce89249b9d09faf01710176a4`.
 The build verifies it and keeps a separate source subset without the
 top-level `data/` and `tests/` fixtures. All other files retain their
 original contents. The image carries the archive
-`/opt/goatools/share/sources/goatools-1.6.12-source-subset.tar.gz` and its
+`/opt/goatools/share/sources/goatools-1.6.13-source-subset.tar.gz` and its
 own digest in the adjacent `GOATOOLS-SHA256SUMS`. Original URLs and the two
 distinct source digests are recorded in `/opt/goatools/share/provenance/source.txt`.
-Both native builds retained 200 of the 451 regular source files. The excluded
-fixtures comprised 41 files under `data/` and 210 under `tests/`. The source
-subset has SHA-256 `9aebb6a608fdd5e6914f4444f03f6feb0257ee580fd88344a5388bed7bea0ac5`.
-The [installed wheel](https://files.pythonhosted.org/packages/d3/24/a4a63f61b220347ef5b4a6ee8b005f0a0d1f0d0900942acde14e3e1d7731/goatools-1.6.12-py3-none-any.whl)
-has SHA-256 `d339d3ffbcbffee78e4bdcdead262ad0bf775e96ef03dc34d2ee896f6094c117`.
+Both native builds retained 200 of the 453 regular source files. The excluded
+fixtures comprised 41 files under `data/` and 212 under `tests/`. The source
+subset has SHA-256 `ca1703937cdec7f6027c837f1c187e52509d8251403a3beef5f39673eeacc1c3`.
+The [installed wheel](https://files.pythonhosted.org/packages/c5/0e/a78bbbe1d80a434911fed212c2801a29eb1f429b585162f365f46704c3f8/goatools-1.6.13-py3-none-any.whl)
+has SHA-256 `f13550f293ca372673c6074ae0407bfbaaa560502a4801a9ae7bbcf75f6a3868`.
 All 163 files under its `goatools/` package match the installed files,
 including `goatools.test_data`.
 
@@ -572,8 +626,8 @@ source archives and inventories under `/opt/goatools/share`.
 Build-time checks cover identity, imports, executable presence and library linkage.
 Both native builds also passed post-build tests of numerical enrichment, CLI
 formatting and rendering.
-The uncompressed Docker images measured 576,056,809 bytes on amd64 and
-608,858,041 bytes on arm64. The amd64 Apptainer SIF measured 178,487,296 bytes.
+The uncompressed Docker images measured 576,066,487 bytes on amd64 and
+608,867,711 bytes on arm64. The amd64 Apptainer SIF measured 178,491,392 bytes.
 
 Scientific Python, upstream example data, source archives and license/provenance
 material are retained. The image contains no build compiler or temporary build
@@ -584,15 +638,17 @@ tree. The remaining major dependencies support the advertised APIs.
 <details>
 <summary>Testing and Boundaries</summary>
 
-The local development checks used small synthetic inputs. Fifteen of 16
+The local development checks used small synthetic inputs. Seventeen of 18
 planned workflows produced the expected results. The exception was
-`compare_gos`: both ordinary and verbose workbooks put GO IDs under the
+`compare_gos`. Both ordinary and verbose workbooks put GO IDs under the
 wrong headings for distinct input names. The text reports matched the
 membership of all input lists. The same defect appeared when running the
 wheel directly without the download guard. Use text output for comparisons.
 
-The 16 workflows include the resource installer and three checks of changes
-in 1.6.12. Error handling, edge cases and additional output variants are
+The 18 workflows include the resource installer, three regression checks from
+1.6.12 and both changes in 1.6.13. We checked custom IDs against the loaded
+ontology and read back annotation counts with and without ND retention.
+Error handling, edge cases and additional output variants are
 reported separately above. A successful process exit alone does not verify
 that a requested output exists or contains the intended data.
 
@@ -635,7 +691,7 @@ licenses and package inventories are retained in the image.
 Klopfenstein DV et al. GOATOOLS: A Python library for Gene Ontology analyses.
 Scientific Reports. 2018;8:10872. https://doi.org/10.1038/s41598-018-28948-z
 
-Upstream manual: https://github.com/tanghaibao/goatools/blob/v1.6.12/README.md
+Upstream manual: https://github.com/tanghaibao/goatools/blob/v1.6.13/README.md
 
 ### Citing TAFFISH
 

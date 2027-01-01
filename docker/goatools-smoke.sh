@@ -114,8 +114,8 @@ import statsmodels
 import xlsxwriter
 from goatools.base import nopen
 
-assert goatools.__version__ == "1.6.12"
-assert md.version("goatools") == "1.6.12"
+assert goatools.__version__ == "1.6.13"
+assert md.version("goatools") == "1.6.13"
 assert md.version("networkx") == "3.6.1"
 assert md.version("pysolr") == "3.11.0"
 assert md.version("pygraphviz") == "2.0"

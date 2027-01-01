@@ -3,14 +3,14 @@
 FROM python:3.12-slim-bookworm@sha256:34386ef0cb081344d7ec1c103ba398e6e9f64e9ab3a1509accc92a4e24a07258 AS builder
 
 ARG TARGETARCH
-ARG GOATOOLS_VERSION=1.6.12
-ARG GOATOOLS_COMMIT=c7f1d878d5b419048ed1e84b0b0d9bb10a869857
+ARG GOATOOLS_VERSION=1.6.13
+ARG GOATOOLS_COMMIT=f0e98862b92340fa69c02a3b548944c7248908e2
 # Official artifacts are hash-checked; a 404 is not permission to change a hash.
 # Recover identical verified bytes or review a successor and rerun the full suite.
-ARG GOATOOLS_WHEEL_URL=https://files.pythonhosted.org/packages/d3/24/a4a63f61b220347ef5b4a6ee8b005f0a0d1f0d0900942acde14e3e1d7731/goatools-1.6.12-py3-none-any.whl
-ARG GOATOOLS_WHEEL_SHA256=d339d3ffbcbffee78e4bdcdead262ad0bf775e96ef03dc34d2ee896f6094c117
-ARG GOATOOLS_SDIST_URL=https://files.pythonhosted.org/packages/1f/75/ea78f575339c9bc6a5e8a398aaa95d9c62b8fffd2be0ced507e49d72d025/goatools-1.6.12.tar.gz
-ARG GOATOOLS_SDIST_SHA256=624dd5896aba716636344b8093a65071f7b15e2f96ffbfe81dbe0b2e8332d70f
+ARG GOATOOLS_WHEEL_URL=https://files.pythonhosted.org/packages/c5/0e/a78bbbe1d80a434911fed212c2801a29eb1f429b585162f365f46704c3f8/goatools-1.6.13-py3-none-any.whl
+ARG GOATOOLS_WHEEL_SHA256=f13550f293ca372673c6074ae0407bfbaaa560502a4801a9ae7bbcf75f6a3868
+ARG GOATOOLS_SDIST_URL=https://files.pythonhosted.org/packages/5f/eb/9cfd16b703ed2bb22c6f8db6bc18406f4cc8543b8a7d50f8294aacecddbd/goatools-1.6.13.tar.gz
+ARG GOATOOLS_SDIST_SHA256=470dd58444e97843ad3bbbdce78776ca0090a72ce89249b9d09faf01710176a4
 ARG PYSOLR_VERSION=3.11.0
 ARG PYSOLR_SDIST_URL=https://files.pythonhosted.org/packages/0d/2a/b6c793a17e173524ccc7a90cdd8ebb65264f6ebcdb1942eba2478ec3a85e/pysolr-3.11.0.tar.gz
 ARG PYSOLR_SDIST_SHA256=bbd0e7467835316880f994b55386c9bc3c146733c17d85a3fed317755976c40a
@@ -207,7 +207,7 @@ RUN set -eux; \
 
 FROM python:3.12-slim-bookworm@sha256:34386ef0cb081344d7ec1c103ba398e6e9f64e9ab3a1509accc92a4e24a07258 AS runtime
 
-ARG GOATOOLS_VERSION=1.6.12
+ARG GOATOOLS_VERSION=1.6.13
 ARG NETWORKX_VERSION=3.6.1
 ARG PYSOLR_VERSION=3.11.0
 ARG PYGRAPHVIZ_VERSION=2.0
@@ -267,7 +267,7 @@ COPY docker/taffish_goatools_policy.py docker/taffish_goatools_policy.pth /opt/g
 FROM runtime AS final
 
 # Redeclare the build argument for builders that do not inherit stage ARG values.
-ARG GOATOOLS_VERSION=1.6.12
+ARG GOATOOLS_VERSION=1.6.13
 
 RUN set -eux; \
     chmod 0755 /opt/goatools/share/testdata/goatools-smoke.sh /usr/local/bin/goatools-resources; \
